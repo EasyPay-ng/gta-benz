@@ -208,7 +208,20 @@ The suite covers the pure game logic (economy, clock, telemetry, heat, universit
 
 ## Hosting (optional)
 
-There is nothing to deploy and no cloud service to configure: the game has no
-backend. If you ever want to share it, any static host works, because every asset
-is relative and local — but it is designed to be played offline from
-`offline/MetroVenture-3D-offline.html`.
+The game has **no backend** — nothing to run, no database, no API keys. It is
+designed to be played offline, but if you want a URL you can also publish it as
+plain static files.
+
+**GitHub Pages** (`.github/workflows/deploy-offline.yml`) does this automatically
+on every push to `main`: it runs the tests, builds the single-file offline game,
+and publishes `web-openworld-game/` to
+<https://easypay-ng.github.io/gta-benz/>. Open it once and the service worker
+caches everything, after which it runs with no internet.
+
+> **If a deploy fails with _No artifacts named "github-pages" were found_**, the
+> artifact name must be exactly `github-pages` — that is what
+> `actions/deploy-pages` looks up. The current workflow sets it explicitly.
+> After changing the workflow, the very first run may need **Settings → Pages →
+> Source: GitHub Actions** re-selected before Pages will publish.
+
+Any other static host works too, because every asset is relative and local.

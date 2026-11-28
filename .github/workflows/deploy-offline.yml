@@ -1,0 +1,60 @@
+name: Deploy MetroVenture 3D (offline build)
+
+# Publishes the game so it can be opened from a URL on any device.
+#
+# The game itself is 100% offline: no backend, no API, no database. This
+# workflow only copies static files to GitHub Pages — there is no server to
+# run and nothing to configure. Once a browser has loaded the page once, the
+# service worker (sw.js) caches every game file, so the game keeps working with
+# no internet at all — including in airplane mode on a phone.
+#
+# Fixes the previous workflow, which uploaded an artifact named "github-pages.*"
+# while actions/deploy-pages looks for exactly "github-pages" — so every deploy
+# since 2026-11-23 failed and the site stayed frozen on the October build.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deploy finish; queue one more at most.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit + integration tests
+        run: npm test
+      - name: Build and verify the single-file offline game
+        run: npm run offline
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Upload the game as the Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # Must be exactly "github-pages": actions/deploy-pages looks it up by name.
+          name: github-pages
+          path: web-openworld-game
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
