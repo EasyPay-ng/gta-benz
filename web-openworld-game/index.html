@@ -13,10 +13,26 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>MetroVenture 3D — Work, Build, Hire, Drive</title>
-  <meta name="description" content="A GTA-style 3D open-world tycoon in your browser: work jobs, launch startups, hire citizens and drive across the city." />
+  <meta name="description" content="A GTA-style 3D open-world tycoon that runs 100% offline in your browser: work jobs, launch startups, hire citizens and drive across the city. Saves live in localStorage only — no account, no cloud." />
+  <!-- Offline PWA: installable, and the service worker caches every game file
+       so the game loads with zero internet after the first visit. -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+  <script>
+    // Register the offline service worker. Only meaningful over http(s) —
+    // browsers refuse service workers on file://, where the single-file
+    // offline build (metroventure-offline.html) is used instead.
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => { /* offline cache is best-effort */ });
+      });
+    }
   </script>
 </head>
 <body>
@@ -180,6 +196,7 @@
       <div class="modal-card glass help-card">
         <h1>Metro<span>Venture</span> 3D</h1>
         <p class="lead">Work jobs → buy lots → launch startups → hire citizens → <b>grow city employment</b>. Now with cars you can drive!</p>
+        <p class="lead">📴 <b>100% offline.</b> No account, no cloud, no internet needed — your save lives only in this browser's <b>localStorage</b>. After the first load the game works in airplane mode, and you can install it like an app (<i>Add to Home Screen</i>).</p>
         <div class="help-grid">
           <div>
             <h3>On foot</h3>

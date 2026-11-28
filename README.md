@@ -1,22 +1,74 @@
 # MetroVenture 3D (gta-benz)
 
-A GTA-style **3D open-world occupation & startup tycoon** that runs in the browser. Built with Three.js and plain HTML/CSS/JS — no build step, no npm packages, no framework.
+A GTA-style **3D open-world occupation & startup tycoon** that runs in the browser **completely offline**. Built with Three.js and plain HTML/CSS/JS — no npm packages, no framework, no cloud.
 
 **Work jobs → buy vacant lots → launch startups → hire unemployed citizens → raise city employment → drive it all in your own cars.**
 
-## Play locally
+## 📴 Play completely offline (no internet, no cloud)
+
+**The game is 100% offline.** No CDN, no API, no analytics, no account, no server
+call anywhere — Three.js is vendored in the repo, every texture is generated
+procedurally in code, and **saves live only in your browser's `localStorage`**.
+Once it has loaded once, the game runs in airplane mode.
+
+### Easiest: one file, double-click it
+
+`offline/MetroVenture-3D-offline.html` is the whole game — HTML, CSS, all 26 JS
+modules and Three.js — packed into **one self-contained file (~1.5 MB)**. No
+server, no install, no browser extension:
+
+```bash
+npm run offline      # rebuilds + verifies the single file
+./play-metroventure.sh     # macOS / Linux: opens it in your browser
+```
+On Windows, double-click **`Play-MetroVenture.bat`**. Or just open
+`offline/MetroVenture-3D-offline.html` in any modern browser.
+
+> Open it over `file://` (double-click) and it works immediately. Copy the file to
+> a USB stick or another PC and your game travels with you.
+
+### Installable offline app (PWA)
+
+Serving the folder over HTTP once also gives you an installable app that caches
+itself with a service worker and then needs no network at all:
 
 ```bash
 npm run dev          # http://localhost:8080
 ```
 
-Or serve the game directory with any static file server:
+- Chrome/Edge: **Install** icon in the address bar → launch it from your desktop
+  or Start menu with no internet.
+- Android Chrome: **⋮ → Add to Home screen**.
+- iPhone Safari: **Share → Add to Home Screen**.
+- Desktop Firefox: works fully offline from the cache after the first visit.
+
+The service worker (`sw.js`) precaches every game file, so a reload while offline
+loads instantly from disk; **it never caches or transmits your save**.
+
+### Where your save lives
+
+| | |
+|---|---|
+| Storage | `localStorage`, key `metroventure_openworld_save_v1` (unchanged from previous versions — old saves load) |
+| Backup slot | The previous save is kept automatically so a corrupt write can't wipe your city |
+| On-device backup | **MetroPhone (`O`) → Settings → Export / Import save file** — plain JSON, never uploaded |
+| Cloud | **None.** There is no server to send anything to |
+
+Browser storage is per-browser and per-device (it is not synced between Chrome
+and Firefox, or between two PCs). Use the export/import buttons to move a city,
+and keep the game on the same browser profile you started it in. Clearing site
+data deletes the save — export a backup first.
+
+### Working on the game
 
 ```bash
-python3 -m http.server 8080 --bind 0.0.0.0 --directory web-openworld-game
+npm run dev          # live-reload dev server on :8080
+npm test             # 135 unit/integration tests
+npm run offline      # build the single-file offline game + verify it is self-contained
 ```
 
-ES modules don't load from `file://`, so you can't just double-click `index.html`.
+Edit `web-openworld-game/*` for the normal (modular) version and rebuild the single
+file with `npm run offline` when you want to hand someone the offline copy.
 
 ## Controls
 
@@ -131,8 +183,12 @@ web-openworld-game/
   src/vehicles.js     sculpted clearcoat cars, 5-spoke rims, light flares, AI traffic & PoliceCar
   vendor/three.module.min.js   Three.js r170 (vendored, MIT)
   tests/              Node unit + Three.js scene-graph tests
-tools/                local dev server used by `npm run dev`
-.github/workflows/pages.yml   test + deploy to GitHub Pages on push to main
+tools/                local dev server, single-file offline bundler & offline verifier
+sw.js                 service worker: precaches the game for offline/PWA play
+manifest.webmanifest  installable app manifest (offline)
+offline/              built single-file game — double-click to play, no server
+Play-MetroVenture.bat one-click launcher (Windows)
+play-metroventure.sh  one-click launcher (macOS / Linux)
 ```
 
 ## Roadmap
@@ -150,6 +206,9 @@ npm test
 
 The suite covers the pure game logic (economy, clock, telemetry, heat, university, build mode, interiors, furniture/doors, public places, seat geometry & prop animations, MetroPhone apps & screen markup, endless-world cell streaming, FreshMart shopping & pantry) plus Three.js scene-graph integration tests for the 11 car cockpits, the walk-in university halls and every walk-in building/lift (headless, no browser required).
 
-## Deploy to GitHub Pages
+## Hosting (optional)
 
-In **Settings → Pages**, set **Source** to **GitHub Actions**. Every push to `main` runs the tests, then publishes `web-openworld-game/`.
+There is nothing to deploy and no cloud service to configure: the game has no
+backend. If you ever want to share it, any static host works, because every asset
+is relative and local — but it is designed to be played offline from
+`offline/MetroVenture-3D-offline.html`.

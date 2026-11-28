@@ -1,7 +1,7 @@
 // MetroVenture 3D — main entry: renderer, game loop, player, NPCs, jobs, startups, vehicles, UI.
 import * as THREE from 'three';
 import {
-  SAVE_KEY, OCCUPATIONS, BUSINESSES, STATIONS, DEALERSHIP, BOUTIQUE, UNIVERSITY, VEHICLE_MODELS, CAR_COLORS, MAX_BUSINESS_LEVEL,
+  OCCUPATIONS, BUSINESSES, STATIONS, DEALERSHIP, BOUTIQUE, UNIVERSITY, VEHICLE_MODELS, CAR_COLORS, MAX_BUSINESS_LEVEL,
   SKIN_TONES, SHIRT_COLORS, PANTS_COLORS, SHOE_COLORS, HAIR_COLORS, HAIR_STYLES, BUILDS, TOTAL_CITIZENS, ROAD_LINES,
   ROAD_HALF, WORLD_LIMIT, BLOCK_CENTERS, BLOCK_HALF, DEFAULT_APPEARANCE,
   FUEL_STATIONS, TOW_PRICE, MOTORS_REPAIR_MARKUP,
@@ -25,6 +25,7 @@ import * as Interiors from './src/interiors.js';
 import * as Props from './src/props.js';
 import * as Places from './src/publicPlaces.js';
 import * as Groceries from './src/groceries.js';
+import * as Store from './src/storage.js';
 import { Character } from './src/character.js';
 import { City, resolveCircle, makeTextTexture, CURB_Y } from './src/world.js';
 import { Vehicle, TrafficCar, PoliceCar, buildCarMesh, setVehicleNightFactor } from './src/vehicles.js';
@@ -728,26 +729,31 @@ function snapshotState() {
   if (s.clock) Time.setClock(s.clock, getClock(), Date.now());
 }
 
+// Saves are localStorage-only (src/storage.js): no server, no cloud, no
+// account. The previous save is kept as a backup slot so a corrupt write can
+// never wipe the city, and the player can export/import a local JSON file
+// from the phone (Settings) as an on-device backup.
 function saveGame(silent = false) {
-  try {
-    snapshotState();
-    localStorage.setItem(SAVE_KEY, JSON.stringify(game.state));
-    try { localStorage.setItem(SAVE_AT_KEY, String(Date.now())); } catch { /* private mode */ }
-    if (!silent) toast('💾 Game saved', 'good');
+  snapshotState();
+  const res = Store.saveState(game.state);
+  if (res.ok) {
+    if (!silent) toast('💾 Game saved (localStorage)', 'good');
     return true;
-  } catch (err) {
-    toast(`Save failed: ${err.message}`, 'bad');
-    return false;
   }
+  toast(`Save failed: ${res.error}. Storage may be full or blocked — export a backup from the phone (Settings).`, 'bad');
+  return false;
 }
 
 function loadGame(silent = false) {
-  const raw = localStorage.getItem(SAVE_KEY);
-  if (!raw) { if (!silent) toast('No save found yet. Press F5 to save.', 'bad'); return false; }
+  const res = Store.loadState();
+  if (!res.ok) {
+    if (!silent) toast(res.error === 'empty' ? 'No save found yet. Press F5 to save.' : `Load failed: ${res.error}`, 'bad');
+    return false;
+  }
   try {
-    game.state = Eco.migrateState(JSON.parse(raw));
+    game.state = Eco.migrateState(res.state);
     applyState();
-    if (!silent) toast('📂 Save loaded', 'good');
+    if (!silent) toast(res.source === 'backup' ? '📂 Save loaded (backup slot — main save was corrupt)' : '📂 Save loaded', 'good');
     return true;
   } catch (err) {
     toast(`Load failed: ${err.message}`, 'bad');
@@ -756,10 +762,47 @@ function loadGame(silent = false) {
 }
 
 function clearLocalSave() {
-  try {
-    localStorage.removeItem(SAVE_KEY);
-    localStorage.removeItem(SAVE_AT_KEY);
-  } catch { /* private mode */ }
+  Store.clearSave();
+}
+
+/** Download the current save as a local JSON file. No cloud involved. */
+function exportSaveFile() {
+  snapshotState();
+  const blob = new Blob([Store.exportSave(game.state)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = Store.exportFilename();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('💾 Save exported as a local file.', 'good');
+}
+
+/** Pick a previously exported save file and load it (validated, then migrated). */
+function importSaveFile() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    file.text().then((text) => {
+      const parsed = Store.parseImport(text);
+      if (!parsed.ok) { toast(`Import failed: ${parsed.error}`, 'bad'); return; }
+      try {
+        game.state = Eco.migrateState(parsed.state);
+        applyState();
+        saveGame(true);
+        closePhone();
+        toast('📂 Save imported from local file.', 'good');
+      } catch (err) {
+        toast(`Import failed: ${err.message}`, 'bad');
+      }
+    }).catch(() => toast('Import failed: could not read that file.', 'bad'));
+  };
+  input.click();
 }
 
 function resetGame() {
@@ -1506,6 +1549,8 @@ phoneEl?.addEventListener('click', (e) => {
     case 'mute': toggleMute(); renderPhone(); break;
     case 'save': saveGame(true); toast('💾 Progress saved.', 'good'); renderPhone(); break;
     case 'load': closePhone(); loadGame(); break;
+    case 'exportSave': exportSaveFile(); renderPhone(); break;
+    case 'importSave': importSaveFile(); break;
     case 'help': closePhone(); showHelp(); break;
     case 'reset': closePhone(); resetGame(); break;
     default: break;
@@ -4980,6 +5025,13 @@ async function boot() {
   if (!loaded) applyState();
   if (!game.state.seenHelp) showHelp();
   else toast(`Welcome back, ${game.state.appearance.name}!`, 'good');
+  // Offline-first: saves live only in this browser's localStorage. If storage
+  // is blocked (private mode etc.) say so now, not at the first F5.
+  if (!Store.isPersistent()) {
+    toast('⚠️ Browser storage is blocked — progress will not survive a reload. Export a backup from the phone (Settings).', 'warn');
+  } else if (navigator.onLine === false) {
+    toast('📴 Offline — Metro City is fully playable, saves stay on this device.', 'good');
+  }
 
   camera.position.set(game.player.x - 6, 5, game.player.z - 6);
   frame();
