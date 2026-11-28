@@ -12,6 +12,7 @@ import { OCCUPATIONS, STATIONS, ROADSIDE_FUEL_FEE } from './data.js';
 export const PHONE_ACTIONS = [
   'repair', 'refuel', 'openGarage', 'openUni', 'clockOut',
   'openBuild', 'openLook', 'camera', 'mute', 'save', 'load', 'help', 'reset',
+  'exportSave', 'importSave',
 ];
 
 /** Status bar: phone clock, signal and battery. */
@@ -323,9 +324,18 @@ function phoneSettingsHtml(vm) {
     </div>
     <div class="pc">
       <h4>💾 Save</h4>
+      <p class="pc-muted">Progress is stored only in this browser's localStorage — offline, on this device. No account, no cloud.</p>
       <div class="phone-btns">
         <button class="phone-btn primary" data-phone-act="save">Save now</button>
         <button class="phone-btn" data-phone-act="load">Load save</button>
+      </div>
+    </div>
+    <div class="pc">
+      <h4>📤 Backup (local file)</h4>
+      <p class="pc-muted">Save a copy of your city as a JSON file on this device, or restore one. Nothing leaves your device.</p>
+      <div class="phone-btns">
+        <button class="phone-btn" data-phone-act="exportSave">Export save file</button>
+        <button class="phone-btn" data-phone-act="importSave">Import save file</button>
       </div>
     </div>
     <div class="pc">

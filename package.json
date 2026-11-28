@@ -1,12 +1,16 @@
 {
   "name": "metroventure-3d",
   "private": true,
-  "version": "0.2.0",
-  "description": "GTA-style 3D open-world occupation & startup tycoon for the browser (Three.js, no build step).",
+  "version": "0.3.0",
+  "description": "GTA-style 3D open-world occupation & startup tycoon for the browser. Runs 100% offline — vendored Three.js, no CDN, no cloud, saves in localStorage only.",
   "type": "module",
   "scripts": {
+    "build:offline": "node tools/build-offline.mjs",
+    "test:offline": "node tools/verify-offline.mjs",
+    "offline": "node tools/build-offline.mjs && node tools/verify-offline.mjs",
     "start": "python3 -m http.server 8080 --bind 0.0.0.0 --directory web-openworld-game",
     "dev": "node tools/dev-server.mjs",
-    "test": "node --test web-openworld-game/tests/*.test.mjs"
+    "test": "node --test web-openworld-game/tests/*.test.mjs",
+    "test:all": "node --test web-openworld-game/tests/*.test.mjs && node tools/verify-offline.mjs"
   }
 }
