@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05080f" />
+  <meta name="description" content="NOVA HIGH: Double Life — a 3D open-world superhero game. Student by day, Meridian City's masked hero by night." />
+  <title>NOVA HIGH: Double Life</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="game" aria-label="NOVA HIGH game view"></canvas>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="id-card">
+        <div class="id-row">
+          <span id="hero-name">NOVA</span>
+          <span id="level-badge">LV 1</span>
+        </div>
+        <div class="xp-bar"><i id="xp-fill"></i></div>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><span>HP</span><div class="bar hp"><i id="hp-fill"></i></div><b id="hp-val">100</b></div>
+        <div class="bar-row"><span>STA</span><div class="bar sta"><i id="sta-fill"></i></div><b id="sta-val">100</b></div>
+        <div class="bar-row"><span>NRG</span><div class="bar nrg"><i id="nrg-fill"></i></div><b id="nrg-val">100</b></div>
+      </div>
+    </div>
+
+    <div class="hud-top-center">
+      <div id="clock">07:20</div>
+      <div id="day-phase">Morning · Day 1</div>
+      <div id="zone">Apartment 4B</div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="180" height="180"></canvas>
+        <div id="compass">N</div>
+      </div>
+    </div>
+
+    <div class="hud-left">
+      <div class="meter">
+        <span>SUSPICION</span>
+        <div class="bar susp"><i id="suspicion-fill"></i></div>
+        <b id="suspicion-val">0%</b>
+      </div>
+      <div class="meter">
+        <span>PUBLIC TRUST</span>
+        <div class="bar trust"><i id="trust-fill"></i></div>
+        <b id="trust-val">70</b>
+      </div>
+      <div class="rep-line"><b id="rep-val">0</b> <em id="rep-tier">Unknown</em></div>
+      <div id="objectives">
+        <h4 id="chapter-title">FIRST BELL</h4>
+        <ul id="objective-list"></ul>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div id="alerts"></div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="prompt" class="hidden"><kbd>E</kbd><span id="prompt-text">Interact</span></div>
+      <div id="powers"></div>
+    </div>
+
+    <div id="toasts"></div>
+    <div id="banner" class="hidden">
+      <h2 id="banner-title"></h2>
+      <p id="banner-sub"></p>
+    </div>
+    <div id="combo" class="hidden">x<span>2</span> COMBO</div>
+    <div id="boss" class="hidden">
+      <span id="boss-name">THE HOLLOW</span>
+      <div class="bar boss"><i id="boss-fill"></i></div>
+    </div>
+  </div>
+
+  <!-- ================= TITLE ================= -->
+  <div id="title" class="screen">
+    <div class="title-art"></div>
+    <div class="title-inner">
+      <div class="kicker">A MERIDIAN CITY STORY</div>
+      <h1 class="logo">NOVA<span>HIGH</span></h1>
+      <div class="subtitle">DOUBLE LIFE</div>
+      <p class="tagline">By day, a student. By night, Meridian’s last hope.</p>
+      <div class="menu">
+        <button id="btn-continue" class="primary">Continue</button>
+        <button id="btn-new">New Game</button>
+        <button id="btn-intro" class="ghost">Watch the intro</button>
+      </div>
+      <div class="title-meta">3D open world · plays offline · keyboard, mouse or touch</div>
+    </div>
+    <div class="title-foot"><span>NOVA HIGH v1.0</span><span>Northgate High · Meridian City</span></div>
+  </div>
+
+  <!-- ================= CINEMA ================= -->
+  <div id="cinema" class="screen hidden">
+    <video id="cinema-video" playsinline preload="auto"></video>
+    <button id="btn-skip">Skip intro ▸</button>
+  </div>
+
+  <!-- ================= LOADING ================= -->
+  <div id="loading" class="screen">
+    <div class="load-box">
+      <h2>NOVA HIGH</h2>
+      <div class="load-bar"><i id="load-fill"></i></div>
+      <p id="load-text">Building Meridian City…</p>
+    </div>
+  </div>
+
+  <!-- ================= DIALOG / QUIZ ================= -->
+  <div id="dialog" class="screen modal hidden">
+    <div class="panel" id="dialog-panel">
+      <div class="panel-head">
+        <h3 id="dialog-title">Conversation</h3>
+        <span id="dialog-sub"></span>
+      </div>
+      <p id="dialog-text"></p>
+      <div id="dialog-choices"></div>
+      <div id="dialog-foot">
+        <span id="dialog-progress"></span>
+        <button id="dialog-close" class="ghost hidden">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PHONE ================= -->
+  <div id="phone" class="screen hidden">
+    <div class="phone-frame">
+      <header>
+        <span id="phone-time">07:20</span>
+        <h3>METROPHONE</h3>
+        <button id="phone-close" aria-label="Close phone">✕</button>
+      </header>
+      <nav id="phone-tabs">
+        <button data-tab="status" class="active">Status</button>
+        <button data-tab="school">School</button>
+        <button data-tab="powers">Powers</button>
+        <button data-tab="suits">Suits</button>
+        <button data-tab="story">Story</button>
+        <button data-tab="map">Map</button>
+        <button data-tab="settings">Settings</button>
+      </nav>
+      <div id="phone-body"></div>
+    </div>
+  </div>
+
+  <!-- ================= END SCREENS ================= -->
+  <div id="gameover" class="screen hidden">
+    <div class="end-card">
+      <h2 id="gameover-title">EXPOSED</h2>
+      <p id="gameover-text"></p>
+      <div id="gameover-stats" class="stat-grid"></div>
+      <div class="menu">
+        <button id="btn-retry" class="primary">New game</button>
+        <button id="btn-gameover-continue" class="ghost">Return to title</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="victory" class="screen hidden">
+    <div class="end-card">
+      <div class="kicker">CASE CLOSED</div>
+      <h2>MERIDIAN’S HOPE</h2>
+      <p id="victory-text"></p>
+      <div id="victory-stats" class="stat-grid"></div>
+      <div class="menu">
+        <button id="btn-freeplay" class="primary">Keep patrolling</button>
+        <button id="btn-victory-title" class="ghost">Title screen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HELP ================= -->
+  <div id="help" class="screen modal hidden">
+    <div class="panel help-panel">
+      <div class="panel-head"><h3>Controls</h3><span>NOVA HIGH</span></div>
+      <div id="help-grid"></div>
+      <button id="help-close" class="ghost">Back</button>
+    </div>
+  </div>
+
+  <!-- ================= TOUCH ================= -->
+  <div id="touch" class="hidden">
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div class="touch-buttons">
+      <button data-action="punch">👊</button>
+      <button data-action="blast">✷</button>
+      <button data-action="jump">JUMP</button>
+      <button data-action="sprint">DASH</button>
+      <button data-action="interact">E</button>
+      <button data-action="transform">SUIT</button>
+      <button data-action="vehicle">CAR</button>
+      <button data-action="menu">☰</button>
+    </div>
+    <button id="touch-toggle" aria-label="Toggle touch controls">🎮</button>
+  </div>
+
+  <script type="module" src="game.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
+</body>
+</html>

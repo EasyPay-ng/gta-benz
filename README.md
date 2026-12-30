@@ -7,11 +7,11 @@ fly across Meridian City, attend class at Northgate High, and keep the one secre
 that would end both lives. Built with Three.js and plain ES modules: no framework,
 no build step for the game itself, no backend.
 
-> **Status: in active development.**
-> This branch lands the two things that make the game feel like a *game* rather than
-> a tech demo — a real cinematic opening and a performed voice cast — plus the
-> simulation core underneath it (city generation, saves, progression, timetable).
-> The 3D renderer, player controller, crimes and UI are being built on top of it.
+> **Status: playable.** The full game is in the repo: a streaming 3D city, a third-person
+> hero controller with driving, the Northgate High timetable and pop quizzes, street crimes,
+> the six-chapter story through The Hollow, saves, and the cinematic opening with performed
+> voice acting. It deploys to GitHub Pages as a static site, and `npm run offline` bundles the
+> whole thing into one self-contained HTML file that plays from a USB stick.
 
 ---
 
@@ -39,24 +39,77 @@ movies can be recut shot by shot.
 
 ---
 
-## The simulation core (tested)
+## Play it
 
-Pure modules, no DOM, unit-tested with `node --test`:
+```bash
+npm start         # http://localhost:8080 — plain static server, no build step
+npm run dev       # same, with a tiny Node dev server
+```
+
+Or open the single-file build (works offline, no server at all):
+
+```bash
+npm run offline   # -> offline/NOVA-HIGH-offline.html (~940 KB, everything inlined)
+```
+
+### Controls
+
+| Input | Action |
+|---|---|
+| `WASD` / arrows | Move |
+| Mouse (click to lock) | Look / aim |
+| `Shift` | Sprint |
+| `Space` | Jump, then glide / double jump once unlocked |
+| Left click | Punch (combo builds with rhythm) |
+| Right click | Pulse Blast |
+| `Q` | Groundbreaker slam |
+| `E` | Interact — desk, bed, people, lift, fires, hostages |
+| `R` | Change into / out of Nova (needs cover) |
+| `F` | Enter or leave a car |
+| `Tab` | Phone (status, school, powers, suits, story, map, settings) |
+| `M` / `H` | Map / help |
+| `F5` / `F9` | Save / load (`novahigh_save_v1` in `localStorage`) |
+| `C` | Toggle first person |
+
+Touch devices get an on-screen stick and action buttons.
+
+---
+
+## The code (tested)
 
 | Module | Responsibility |
 |---|---|
 | `src/data.js` | All tuning: city, powers, skills, suits, enemies, crimes, timetable, quiz bank, cast, six story chapters |
 | `src/util.js` | Math, deterministic RNG, time/currency formatting |
-| `src/worldgen.js` | Seeded city: 7×7 street grid, 36 blocks, walkable rooftops, school/home interiors, alley cover spots, alert points, park trees, lamps, parking bays |
+| `src/worldgen.js` | Seeded city: street grid, blocks, walkable rooftops, school/home interiors, alley cover, alert points, trees, lamps, parking |
 | `src/state.js` | New-game state, serialisation, save migrations, backup-slot recovery, day rollover |
 | `src/progression.js` | XP curve, levels, skill tree, reputation tiers, public trust, friendship perks, suit unlocks |
+| `src/world.js` | Buildings, roads, interiors, colliders, street lamps, TV wall, rooftop helipad, collision + ground queries |
+| `src/player.js` | Third-person controller: movement, dash, jump/glide, camera, attacks, health/energy, car hand-off |
+| `src/character.js` | Procedural rigs for Kai, Nova, classmates, teachers, thugs, gunners, brutes, the Hollow |
+| `src/enemies.js` | AI, ranged projectiles, boss phases, hit tests, damage to the player |
+| `src/vehicles.js` | Traffic, parked cars, getaway cars, arcade driving with collision |
+| `src/crimes.js` | Ten crime types: timers, hostages, fires, getaways, rewards, escalation |
+| `src/school.js` | Timetable, bells, quizzes, grading, GPA, attendance, suspicion |
+| `src/story.js` | Six chapters of event-driven objectives and rewards |
+| `src/ui.js` | HUD, minimap, phone, dialogs, quizzes, cinema player, end screens, touch controls |
+| `src/audio.js` | WebAudio score + SFX and the recorded voice cast |
+| `src/fx.js` | Blast rings, sparks, beams, dust, fire and explosions |
 
-`npm test` runs 18 tests covering the above.
+Two gates keep it honest:
 
 ```bash
-npm test          # simulation core
-npm run media     # rebuild the intro + news broadcast (needs python3 + ffmpeg)
+npm test          # 18 unit tests over the simulation core
+npm run smoke     # boots the REAL game headlessly and plays it (see below)
+npm run offline   # bundle + verify the single-file build
 ```
+
+`npm run smoke` (`tools/smoke-game.mjs`) runs `game.js` in Node with a stubbed WebGL
+renderer and a minimal DOM, then drives real frames with real key/mouse events: walking,
+jumping, changing identity, the phone, a full pop quiz, punching a thug until it drops,
+clearing the crime, stealing and driving a car, riding the tower lift to fight The Hollow,
+sleeping to roll the day, saving/loading, and getting exposed. Any runtime error fails the
+build — it catches things a syntax check never will.
 
 ---
 
@@ -91,15 +144,19 @@ people most likely to notice you keep disappearing.
 
 ```
 web-openworld-game/
+  index.html, style.css, game.js   the game shell and entry point
+  src/            simulation core + all game systems
+  tests/          node:test suites
+  vendor/         three.module.min.js (r170, MIT)
   media/
     cinematics/   intro.mp4, news_bulletin.mp4, source key art (JPEG)
     audio/        recorded voice lines (MP3)
-  src/            simulation core (data, util, worldgen, state, progression)
-  tests/          node:test suites
+  sw.js, manifest.webmanifest, icons/   installable, offline-first
 tools/
   media/          score generator + cinematics builder (FFmpeg)
   dev-server.mjs  local static server
-  build-offline.mjs / verify-offline.mjs  single-file offline bundler (retargeted for NOVA HIGH)
+  smoke-game.mjs + smoke/  headless play-through (real game in Node)
+  build-offline.mjs / verify-offline.mjs  single-file offline bundler
 ```
 
 Three.js r170 is vendored in `web-openworld-game/vendor/` (MIT). The game runs

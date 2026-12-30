@@ -1,0 +1,17 @@
+{
+  "name": "NOVA HIGH: Double Life",
+  "short_name": "NOVA HIGH",
+  "description": "A 3D open-world superhero game. Student by day, Meridian City's masked hero by night. Plays offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#05080f",
+  "theme_color": "#05080f",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

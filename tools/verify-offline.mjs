@@ -166,3 +166,5 @@ if (failed.length) {
   process.exit(1);
 }
 console.log(`\n📴 Offline build verified: ${path.relative(ROOT, OUT_FILE)} is fully self-contained.`);
+
+process.exit(0);

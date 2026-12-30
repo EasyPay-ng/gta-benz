@@ -6,3 +6,6 @@ node_modules/
 web-openworld-game/media/cinematics/src/*.mp4
 web-openworld-game/media/cinematics/src/*.wav
 web-openworld-game/media/cinematics/src/_*
+
+# Built single-file game (npm run offline); CI rebuilds it on deploy
+offline/
