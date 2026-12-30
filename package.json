@@ -1,8 +1,8 @@
 {
-  "name": "metroventure-3d",
+  "name": "nova-high",
   "private": true,
-  "version": "0.3.0",
-  "description": "GTA-style 3D open-world occupation & startup tycoon for the browser. Runs 100% offline — vendored Three.js, no CDN, no cloud, saves in localStorage only.",
+  "version": "0.2.0",
+  "description": "NOVA HIGH: Double Life — a 3D open-world superhero game. Student by day, Meridian City's masked hero by night. Offline, Three.js, no dependencies.",
   "type": "module",
   "scripts": {
     "build:offline": "node tools/build-offline.mjs",
@@ -11,6 +11,8 @@
     "start": "python3 -m http.server 8080 --bind 0.0.0.0 --directory web-openworld-game",
     "dev": "node tools/dev-server.mjs",
     "test": "node --test web-openworld-game/tests/*.test.mjs",
+    "media": "python3 tools/media/build_cinematics.py",
+    "media:score": "python3 tools/media/make_score.py web-openworld-game/media/cinematics/src/score.wav 82",
     "test:all": "node --test web-openworld-game/tests/*.test.mjs && node tools/verify-offline.mjs"
   }
 }

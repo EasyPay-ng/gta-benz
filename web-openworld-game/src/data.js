@@ -1,540 +1,414 @@
-// MetroVenture 3D — static game data (no Three.js dependency, safe to import in Node tests)
+// NOVA HIGH — all tunable content: city config, powers, skills, enemies,
+// crimes, school schedule & quiz banks, cast, story chapters and controls.
 
-export const SAVE_KEY = 'metroventure_openworld_save_v1';
-export const SAVE_VERSION = 10; // v10: FreshMart groceries, trolley, pantry & shopping list
+export const GAME = {
+  title: 'NOVA HIGH',
+  subtitle: 'DOUBLE LIFE',
+  tagline: 'By day, a student. By night, Meridian City’s last hope.',
+  saveKey: 'novahigh_save_v1',
+  saveVersion: 1,
+  build: '1.0.0',
+};
 
-export const STARTING_CASH = 500;
-export const PAYROLL_INTERVAL = 30; // real seconds per 12-in-game-minute shift (30s * 24 = 720s = 12m)
-export const TOTAL_CITIZENS = 12;
-
-// ---------------------------------------------------------------------------
-// Dynamic time system (feature 11 — 1 real hour = 1 in-game day, 24× real time)
-// ---------------------------------------------------------------------------
-export const CLOCK_SPEED = 24;               // 24 in-game seconds per 1 real second
-export const INGAME_MINUTE_MS = 60_000;
-export const INGAME_HOUR_MS = 3_600_000;
-export const INGAME_DAY_MS = 86_400_000;
-export const CLOCK_START_HOUR = 8;           // new saves start at Day 1 · 08:00
-export const SHIFT_INGAME_MINUTES = 12;      // 12 in-game min = 30 real s at 24×
-export const STREET_LAMP_POOL = 8;           // max real PointLights pooled across the 25 intersections
+export const DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 // ---------------------------------------------------------------------------
-// City grid
+// World
 // ---------------------------------------------------------------------------
-export const ROAD_LINES = [-150, -75, 0, 75, 150]; // road centre lines (both axes)
-export const ROAD_HALF = 7;          // half road width (2 lanes)
-export const LANE_OFFSET = 3.5;      // lane centre offset from road centre
-export const SIDEWALK_W = 3;         // sidewalk width
-export const BLOCK_HALF = 27.5;      // half the buildable interior of a block
-export const SIDEWALK_RING = 29;     // half-size of the walkable sidewalk ring around a block
-export const BLOCK_CENTERS = [-112.5, -37.5, 37.5, 112.5];
-export const WORLD_LIMIT = 4000;      // hard safety bound; the city itself streams forever
+export const ROAD_LINES = [-216, -144, -72, 0, 72, 144, 216];
+export const STREET_NAMES_X = ['Ash Avenue', 'Bello Street', 'Cedar Row', 'Zik Boulevard', 'Emeka Way', 'Fola Close', 'Harbour Drive'];
+export const STREET_NAMES_Z = ['1st Street', 'Okoro Lane', 'Market Street', 'Kola Walk', 'Uzo Crescent', 'Marina Road', 'Signal Street'];
 
-// Roads along X (constant z) and along Z (constant x)
-export const STREET_NAMES_Z = ['1st St', '2nd St', 'Central St', '4th St', '5th St'];          // roads at z = ROAD_LINES[i]
-export const STREET_NAMES_X = ['Harbor Ave', 'Market Ave', 'Broad Ave', 'Tech Ave', 'Lagoon Ave']; // roads at x = ROAD_LINES[i]
+export const WORLD = {
+  half: 244,
+  roadWidth: 14,
+  roadLines: ROAD_LINES,
+  block: 58,
+  sidewalk: 3,
+  blockHalf: 29,
+};
+
+export const DISTRICTS = {
+  downtown: { name: 'Meridian Downtown', minH: 42, maxH: 112, colors: ['#3c4a63', '#45536e', '#2f3b52', '#54617a'], roof: '#2a3242', accent: '#7fe3ff' },
+  commercial: { name: 'Kola Commercial', minH: 16, maxH: 34, colors: ['#5a4a45', '#6b5750', '#4d4340', '#7a6357'], roof: '#332c2a', accent: '#ffcf6b' },
+  residential: { name: 'Ash Residential', minH: 10, maxH: 22, colors: ['#7a5c4c', '#8c6b55', '#6d5346', '#9c7a5d'], roof: '#3b2f28', accent: '#ff9d7a' },
+  industrial: { name: 'Harbour Works', minH: 8, maxH: 18, colors: ['#4f5a52', '#5d6a5f', '#434c47', '#6b736a'], roof: '#2b312e', accent: '#b6ff8a' },
+  park: { name: 'Northgate Park', minH: 0, maxH: 0, colors: [], roof: '#3f6b3a', accent: '#c8ff9e' },
+};
+
+// Block index (bx, bz) -> landmark. Anything unlisted is generated.
+export const LANDMARKS = [
+  { id: 'school', bx: 0, bz: 0, kind: 'school' },
+  { id: 'home', bx: 2, bz: 0, kind: 'home' },
+  { id: 'tower', bx: 3, bz: 3, kind: 'tower' },
+  { id: 'mall', bx: 4, bz: 1, kind: 'mall' },
+  { id: 'hospital', bx: 1, bz: 4, kind: 'hospital' },
+  { id: 'police', bx: 4, bz: 4, kind: 'police' },
+  { id: 'park', bx: 1, bz: 1, kind: 'park' },
+  { id: 'park2', bx: 4, bz: 5, kind: 'park' },
+  { id: 'industrial', bx: 5, bz: 0, kind: 'industrial' },
+  { id: 'hideout', bx: 2, bz: 1, kind: 'hideout' },
+];
+
+export const PLACES = {
+  school: { name: 'Northgate High', icon: '🏫' },
+  home: { name: 'Apartment 4B', icon: '🏠' },
+  tower: { name: 'Meridian Tower', icon: '🏙️' },
+  mall: { name: 'Grand Meridian Mall', icon: '🛍️' },
+  hospital: { name: 'Mercy General Hospital', icon: '🏥' },
+  police: { name: 'MCPD Headquarters', icon: '🚓' },
+  hideout: { name: 'The Nest (hideout)', icon: '🦅' },
+};
 
 // ---------------------------------------------------------------------------
-// Occupations
+// Player / movement tuning
 // ---------------------------------------------------------------------------
-// headgear: cap | peaked | hardhat | chefhat | visor | beanie | flatcap | null
-export const OCCUPATIONS = {
-  courier: {
-    id: 'courier', title: 'Express Courier', kind: 'starter', basePay: 220,
-    uniform: { shirt: '#f59e0b', pants: '#1f2937', headgear: 'cap', hat: '#b45309', accent: '#fde68a' },
-    description: 'Pick up parcels at the depot and deliver them anywhere in the city. Driving is faster!',
+export const PLAYER = {
+  radius: 0.42,
+  height: 1.8,
+  walkSpeed: 5.1,
+  runSpeed: 8.4,
+  heroWalk: 7.2,
+  heroRun: 12.2,
+  accel: 34,
+  airAccel: 12,
+  jump: 8.4,
+  superJump: 15.5,
+  gravity: 27,
+  maxFall: 44,
+  glideSpeed: 7.5,
+  glideFall: 5.5,
+  dashSpeed: 26,
+  dashTime: 0.22,
+  dashCooldown: 1.1,
+  slamSpeed: 34,
+  stepDistance: 2.2,
+  spawn: { x: -36, z: -186 },
+};
+
+export const MAX_HEALTH = 100;
+export const MAX_STAMINA = 100;
+export const MAX_ENERGY = 100;
+export const SUSPICION_MAX = 100;
+
+// ---------------------------------------------------------------------------
+// Powers & skills
+// ---------------------------------------------------------------------------
+export const POWERS = [
+  { id: 'superJump', name: 'Skybound Leap', icon: '⤒', level: 1, cost: 0, desc: 'Hold jump to launch metres into the air. Land on rooftops.' },
+  { id: 'dash', name: 'Afterimage Dash', icon: '»', level: 2, cost: 0, desc: 'Sprint burst that leaves a trail of light. Great for gaps.' },
+  { id: 'doubleJump', name: 'Air Step', icon: '⇈', level: 3, cost: 0, desc: 'A second jump in mid-air, cancel into a glide.' },
+  { id: 'blast', name: 'Pulse Blast', icon: '✷', level: 4, cost: 0, desc: 'Fire a concussive energy bolt. Aim with the camera.' },
+  { id: 'glide', name: 'Wind Rider', icon: '⌁', level: 5, cost: 0, desc: 'Hold jump while falling to glide across the city.' },
+  { id: 'slam', name: 'Groundbreaker', icon: '⬇', level: 6, cost: 0, desc: 'Drop like a meteor and shockwave everyone nearby.' },
+  { id: 'overdrive', name: 'Overdrive', icon: '⚡', level: 8, cost: 0, desc: 'Slow the world for six seconds. Your cooldowns keep running.' },
+];
+
+export const SKILLS = [
+  { id: 'power', name: 'Kinetic Output', icon: '💥', max: 5, desc: '+12% punch and blast damage per rank.' },
+  { id: 'vitality', name: 'Iron Skin', icon: '❤️', max: 5, desc: '+15 max health per rank.' },
+  { id: 'stamina', name: 'Lung Capacity', icon: '🫁', max: 4, desc: '+15 max stamina, faster recovery.' },
+  { id: 'energy', name: 'Core Charge', icon: '🔋', max: 4, desc: '+20% energy regeneration per rank.' },
+  { id: 'agility', name: 'Light Frame', icon: '🏃', max: 4, desc: '+7% movement speed per rank.' },
+  { id: 'stealth', name: 'Ghost Protocol', icon: '🕶️', max: 3, desc: '-18% Suspicion gained per rank.' },
+  { id: 'disguise', name: 'Quick Change', icon: '🎒', max: 2, desc: 'Transforming in the open costs 40% less Suspicion per rank.' },
+  { id: 'impact', name: 'Shockwave', icon: '🌀', max: 2, desc: '+35% Groundbreaker radius per rank.' },
+];
+
+export const REPUTATION_TIERS = [
+  { at: 0, name: 'Unknown', icon: '❔' },
+  { at: 150, name: 'Local Hero', icon: '🌠' },
+  { at: 450, name: 'Neighbourhood Legend', icon: '🔥' },
+  { at: 1000, name: 'City Guardian', icon: '🛡️' },
+  { at: 2000, name: 'Meridian’s Hope', icon: '🌟' },
+];
+
+export const SUITS = [
+  { id: 'nova', name: 'Nova Classic', level: 1, rep: 0, suit: '#1b2a6b', accent: '#38f2ff', cape: '#e9305f', emblem: '#ffe75e' },
+  { id: 'ember', name: 'Ember Protocol', level: 3, rep: 120, suit: '#3a1020', accent: '#ff8a3d', cape: '#ff3d2e', emblem: '#ffd23d' },
+  { id: 'verdant', name: 'Verdant Guard', level: 5, rep: 350, suit: '#0f3a2e', accent: '#68ffa6', cape: '#1e8f63', emblem: '#e8ff7a' },
+  { id: 'violet', name: 'Violet Static', level: 6, rep: 500, suit: '#2a1145', accent: '#c084ff', cape: '#7a2bff', emblem: '#ffe0ff' },
+  { id: 'ghost', name: 'Ghostline', level: 8, rep: 900, suit: '#e9eef7', accent: '#7fe3ff', cape: '#b9c8dd', emblem: '#ff3d8a' },
+  { id: 'aurum', name: 'Aurum Prime', level: 10, rep: 1600, suit: '#2a2109', accent: '#ffd94a', cape: '#ffb800', emblem: '#fff6c2' },
+];
+
+// ---------------------------------------------------------------------------
+// Enemies
+// ---------------------------------------------------------------------------
+export const ENEMY_TYPES = {
+  thug: { name: 'Thug', hp: 46, speed: 4.3, damage: 7, reach: 2.3, every: 1.35, radius: 0.45, xp: 18, color: '#3b2f3f', trim: '#c94f4f', score: 20 },
+  gunner: { name: 'Gunner', hp: 38, speed: 3.6, damage: 9, reach: 24, every: 2.1, radius: 0.45, xp: 24, color: '#2c3340', trim: '#ffb23d', ranged: true, score: 25 },
+  brute: { name: 'Brute', hp: 150, speed: 3.1, damage: 16, reach: 3.0, every: 1.9, radius: 0.85, scale: 1.35, xp: 45, color: '#2f3f34', trim: '#9cff5e', score: 60, knockback: 0.25 },
+  drone: { name: 'Drone', hp: 30, speed: 6.0, damage: 7, reach: 18, every: 1.8, radius: 0.5, xp: 26, color: '#222833', trim: '#ff4fd8', ranged: true, flying: true, score: 30 },
+  boss: { name: 'The Hollow', hp: 950, speed: 5.0, damage: 22, reach: 3.4, every: 1.5, radius: 1.1, scale: 1.7, xp: 400, color: '#160f24', trim: '#b56bff', score: 0, boss: true, ranged: true },
+};
+
+// ---------------------------------------------------------------------------
+// Crimes / city alerts
+// ---------------------------------------------------------------------------
+export const CRIME_TYPES = {
+  mugging: {
+    name: 'Street Robbery', icon: '🥷', danger: 1, duration: 80,
+    enemies: ['thug', 'thug'], hostages: 0, fires: 0,
+    reward: { rep: 30, xp: 55, cash: 140 }, trust: -7,
+    brief: 'Two thugs are shaking down a shopkeeper on the corner.',
   },
-  security: {
-    id: 'security', title: 'City Security Officer', kind: 'starter', basePay: 280,
-    uniform: { shirt: '#1e3a8a', pants: '#111827', headgear: 'peaked', hat: '#0f172a', accent: '#facc15' },
-    description: 'Patrol three checkpoints around the city, then get paid for the round.',
+  bank: {
+    name: 'Bank Heist', icon: '🏦', danger: 2, duration: 120,
+    enemies: ['thug', 'thug', 'gunner'], hostages: 2, fires: 0,
+    reward: { rep: 65, xp: 120, cash: 420 }, trust: -12,
+    brief: 'An armed crew is clearing out the Meridian Trust vault with hostages inside.',
   },
-  cabbie: {
-    id: 'cabbie', title: 'Metro Cab Driver', kind: 'starter', basePay: 150, requiresVehicle: true,
-    uniform: { shirt: '#facc15', pants: '#111827', headgear: 'flatcap', hat: '#1f2937', accent: '#111827' },
-    description: 'Needs a car. Pick up passengers and drive them to their destination. Fare grows with distance; taxis earn +30%.',
+  fire: {
+    name: 'Building Fire', icon: '🔥', danger: 2, duration: 105,
+    enemies: [], hostages: 2, fires: 3,
+    reward: { rep: 60, xp: 110, cash: 260 }, trust: -10,
+    brief: 'A tenement is burning. Two residents are trapped on the upper floors.',
   },
-  mechanic: {
-    id: 'mechanic', title: 'Master Mechanic', kind: 'business', business: 'garage', basePay: 340,
-    uniform: { shirt: '#475569', pants: '#334155', headgear: 'beanie', hat: '#dc2626', accent: '#ef4444' },
-    description: 'Service cars at Apex Auto Garage.',
+  chase: {
+    name: 'Getaway Car', icon: '🚗', danger: 1, duration: 95,
+    enemies: [], hostages: 0, fires: 0, getaway: true,
+    reward: { rep: 45, xp: 85, cash: 240 }, trust: -8,
+    brief: 'Armed robbers are fleeing in a stolen sedan. Stop the car.',
   },
-  chef: {
-    id: 'chef', title: 'Head Line Chef', kind: 'business', business: 'diner', basePay: 300,
-    uniform: { shirt: '#f8fafc', pants: '#111827', headgear: 'chefhat', hat: '#ffffff', accent: '#ef4444' },
-    description: 'Cook and serve at Metro Fresh Diner.',
+  arms: {
+    name: 'Arms Deal', icon: '📦', danger: 2, duration: 115,
+    enemies: ['thug', 'gunner', 'gunner'], hostages: 0, fires: 0,
+    reward: { rep: 55, xp: 115, cash: 380 }, trust: -11,
+    brief: 'A weapons deal is going down in the docks. Shut it down.',
   },
-  dispatcher: {
-    id: 'dispatcher', title: 'Fleet Dispatcher', kind: 'business', business: 'logistics', basePay: 420,
-    uniform: { shirt: '#16a34a', pants: '#1f2937', headgear: 'hardhat', hat: '#facc15', accent: '#fef08a' },
-    description: 'Load cargo at the SwiftCargo hub and run deliveries across town.',
+  hostage: {
+    name: 'Hostage Crisis', icon: '🎯', danger: 3, duration: 130,
+    enemies: ['thug', 'gunner', 'gunner', 'thug'], hostages: 1, fires: 0,
+    reward: { rep: 85, xp: 160, cash: 520 }, trust: -14,
+    brief: 'A rooftop stand-off: one hostage, four armed suspects. Move fast.',
   },
-  engineer: {
-    id: 'engineer', title: 'Software Engineer', kind: 'business', business: 'tech', basePay: 520,
-    uniform: { shirt: '#7c3aed', pants: '#1e293b', headgear: 'visor', hat: '#22d3ee', accent: '#c4b5fd' },
-    description: 'Write code, run tests and ship releases at ByteForge.',
+  drone: {
+    name: 'Drone Swarm', icon: '🛸', danger: 3, duration: 110,
+    enemies: ['drone', 'drone', 'drone'], hostages: 0, fires: 0,
+    reward: { rep: 80, xp: 150, cash: 460 }, trust: -13,
+    brief: 'Rogue drones are sweeping the market. Bring them down.',
+  },
+  copycat: {
+    name: 'Copycat', icon: '🎭', danger: 3, duration: 150,
+    enemies: ['brute', 'thug', 'gunner'], hostages: 1, fires: 0, special: true,
+    reward: { rep: 120, xp: 260, cash: 700 }, trust: -16,
+    brief: 'Someone wearing your symbol is robbing the Grand Meridian Mall. Stop the impostor.',
+  },
+  schoolRaid: {
+    name: 'Homecoming Raid', icon: '🎪', danger: 4, duration: 180,
+    enemies: ['thug', 'thug', 'gunner', 'brute'], hostages: 2, fires: 0, special: true,
+    reward: { rep: 160, xp: 320, cash: 900 }, trust: -20,
+    brief: 'The Hollow’s crew is hitting the school dance. Defend Northgate — without blowing your cover.',
+  },
+  hollow: {
+    name: 'The Hollow', icon: '💀', danger: 5, duration: 300,
+    enemies: ['boss', 'thug', 'gunner'], hostages: 0, fires: 0, special: true, boss: true,
+    reward: { rep: 400, xp: 900, cash: 2500 }, trust: 0,
+    brief: 'The Hollow is on the Meridian Tower roof, draining the city grid. End this.',
   },
 };
 
-// Rank ladder: tasks completed in an occupation -> rank
-export const RANKS = [
-  { name: 'Trainee', xp: 0 },
-  { name: 'Junior', xp: 3 },
-  { name: 'Associate', xp: 7 },
-  { name: 'Senior', xp: 12 },
-  { name: 'Lead', xp: 20 },
-  { name: 'Legend', xp: 32 },
+// ---------------------------------------------------------------------------
+// Time & school
+// ---------------------------------------------------------------------------
+export const TIME = {
+  minutesPerSecond: 1,
+  startMinutes: 7 * 60 + 20,
+  schoolStart: 8 * 60 + 15,
+  endOfDay: 22 * 60,
+  night: 20 * 60,
+  dawn: 6 * 60,
+};
+
+export const SCHEDULE = [
+  { id: 'advisory', name: 'Advisory', room: 'Room 101', subject: 'Homeroom', start: 8 * 60 + 30, end: 9 * 60 + 15 },
+  { id: 'science', name: 'Science', room: 'Lab 2', subject: 'Science', start: 9 * 60 + 20, end: 10 * 60 + 35 },
+  { id: 'literature', name: 'Literature', room: 'Room 108', subject: 'Literature', start: 10 * 60 + 40, end: 11 * 60 + 55 },
+  { id: 'lunch', name: 'Lunch', room: 'Cafeteria', subject: 'Lunch', start: 11 * 60 + 55, end: 12 * 60 + 40, free: true },
+  { id: 'maths', name: 'Mathematics', room: 'Room 101', subject: 'Mathematics', start: 12 * 60 + 40, end: 13 * 60 + 55 },
+  { id: 'pe', name: 'Phys Ed', room: 'Sports Court', subject: 'PE', start: 14 * 60, end: 14 * 60 + 45 },
 ];
-export const RANK_PAY_BONUS = 0.15; // +15% pay per rank above Trainee
+
+export const SUBJECTS = ['Science', 'Literature', 'Mathematics', 'PE'];
+export const SUBJECT_ICONS = { Homeroom: '🗓️', Science: '🧪', Literature: '📚', Mathematics: '📐', PE: '🏀', Lunch: '🥪' };
+
+export const QUIZ_BANK = {
+  Science: [
+    { q: 'What is the powerhouse of the cell?', a: ['Nucleus', 'Mitochondrion', 'Ribosome', 'Golgi body'], correct: 1 },
+    { q: 'Water boils at what temperature at sea level?', a: ['90°C', '100°C', '110°C', '80°C'], correct: 1 },
+    { q: 'Which gas do plants take in for photosynthesis?', a: ['Oxygen', 'Nitrogen', 'Carbon dioxide', 'Hydrogen'], correct: 2 },
+    { q: 'What force keeps planets in orbit?', a: ['Magnetism', 'Gravity', 'Friction', 'Tension'], correct: 1 },
+    { q: 'The chemical symbol Fe stands for…', a: ['Fluorine', 'Iron', 'Lead', 'Francium'], correct: 1 },
+    { q: 'How many bones in the adult human body?', a: ['206', '180', '230', '198'], correct: 0 },
+    { q: 'Sound travels fastest through…', a: ['Air', 'Water', 'Steel', 'Vacuum'], correct: 2 },
+    { q: 'What is the pH of a neutral solution?', a: ['0', '7', '14', '1'], correct: 1 },
+    { q: 'Which planet is the hottest in our solar system?', a: ['Mercury', 'Venus', 'Mars', 'Jupiter'], correct: 1 },
+    { q: 'DNA is built from repeating units called…', a: ['Amino acids', 'Nucleotides', 'Lipids', 'Enzymes'], correct: 1 },
+  ],
+  Literature: [
+    { q: 'Who wrote “Things Fall Apart”?', a: ['Wole Soyinka', 'Chinua Achebe', 'Ngũgĩ wa Thiong’o', 'Ben Okri'], correct: 1 },
+    { q: 'A comparison using “like” or “as” is a…', a: ['Metaphor', 'Simile', 'Hyperbole', 'Pun'], correct: 1 },
+    { q: 'In a story, the turning point is called the…', a: ['Exposition', 'Climax', 'Prologue', 'Denouement'], correct: 1 },
+    { q: 'Who wrote “Romeo and Juliet”?', a: ['Charles Dickens', 'William Shakespeare', 'Jane Austen', 'Chaucer'], correct: 1 },
+    { q: '“The wind whispered through the trees” is an example of…', a: ['Onomatopoeia', 'Personification', 'Alliteration', 'Irony'], correct: 1 },
+    { q: 'A poem of fourteen lines is called a…', a: ['Haiku', 'Sonnet', 'Ode', 'Limerick'], correct: 1 },
+    { q: 'The narrator who knows every character’s thoughts is…', a: ['First person', 'Second person', 'Omniscient', 'Unreliable'], correct: 2 },
+    { q: 'Who wrote “The Lion and the Jewel”?', a: ['Chinua Achebe', 'Wole Soyinka', 'Femi Osofisan', 'Zulu Sofola'], correct: 1 },
+    { q: 'A word that sounds like its meaning is…', a: ['Onomatopoeia', 'Metonymy', 'Synecdoche', 'Litotes'], correct: 0 },
+    { q: 'The main character of a story is the…', a: ['Antagonist', 'Protagonist', 'Narrator', 'FoIl'], correct: 1 },
+  ],
+  PE: [
+    { q: 'How many players on a football (soccer) pitch per team?', a: ['9', '10', '11', '12'], correct: 2 },
+    { q: 'A marathon is how long?', a: ['21.1 km', '42.2 km', '30 km', '50 km'], correct: 1 },
+    { q: 'Which activity best builds cardiovascular endurance?', a: ['Sprinting 20 m', 'Distance running', 'Deadlifting', 'Stretching'], correct: 1 },
+    { q: 'How many players start on a basketball team?', a: ['4', '5', '6', '7'], correct: 1 },
+    { q: 'Which food group is the body’s fastest energy source?', a: ['Protein', 'Carbohydrate', 'Fat', 'Fibre'], correct: 1 },
+    { q: 'What does a warm-up primarily reduce?', a: ['Muscle temperature', 'Injury risk', 'Heart rate', 'Flexibility'], correct: 1 },
+    { q: 'A hat-trick in football means scoring…', a: ['Two goals', 'Three goals', 'Four goals', 'One goal'], correct: 1 },
+    { q: 'Which is an Olympic sprint event?', a: ['1500 m', '100 m', '5000 m', 'Marathon'], correct: 1 },
+  ],
+};
+
+export const TEACHERS = {
+  Homeroom: { name: 'Ms. Adaora Nwosu', subject: 'Homeroom', line: 'Morning, everyone. Phones away, dreams out.' },
+  Science: { name: 'Mr. Femi Adeyemi', subject: 'Science', line: 'Hypothesis first. Explosion second. Always.' },
+  Literature: { name: 'Mrs. Halima Bello', subject: 'Literature', line: 'Every hero is a person with a secret. Discuss.' },
+  Mathematics: { name: 'Mr. Chidi Eze', subject: 'Mathematics', line: 'Show your working. The answer alone proves nothing.' },
+  PE: { name: 'Coach Zara Ahmed', subject: 'PE', line: 'Legs moving, people. The city isn’t going to save itself.' },
+};
 
 // ---------------------------------------------------------------------------
-// Startups / buildable lots
+// Cast & relationships
 // ---------------------------------------------------------------------------
-// face: +1 => building front faces +z, -1 => faces -z
-export const BUSINESSES = {
-  garage: {
-    id: 'garage', name: 'Apex Auto Garage', cost: 1500, occupation: 'mechanic',
-    revenuePerWorker: 130, wagePerWorker: 60, color: '#dc2626', accent: '#f8fafc',
-    x: -37.5, z: 37.5, face: -1,
-    workSpots: [
-      { x: -6, z: 7, label: 'Inspect the car in service bay 1' },
-      { x: 6, z: 7, label: 'Swap the tyres in service bay 2' },
-      { x: 12, z: -2, label: 'Grab parts from the storage rack' },
-      { x: -12, z: -2, label: 'Run diagnostics at the tool bench' },
+export const CAST = {
+  ada: {
+    id: 'ada', name: 'Ada Obi', role: 'School journalist', icon: '📰', color: '#ff7ab6',
+    spot: 'school-gate', perk: 'tips', perkName: 'Press Pass', perkDesc: 'City alerts reach you 25 seconds earlier.',
+    greet: 'Two things I love: a deadline and a mystery. You look like both.',
+    lines: [
+      { text: 'Heard anything I should know about?', reply: 'Only that half the city swears it saw a flying kid last night. Wild, right?', aff: 8 },
+      { text: 'Keep your head down during the drills.', reply: 'You first, mystery boy. I see everything.', aff: 5 },
+      { text: 'Can you keep a secret?', reply: 'I keep secrets for a living. Write them down, though.', aff: 10 },
     ],
   },
-  diner: {
-    id: 'diner', name: 'Metro Fresh Diner', cost: 1200, occupation: 'chef',
-    revenuePerWorker: 105, wagePerWorker: 50, color: '#0ea5e9', accent: '#f472b6',
-    x: 37.5, z: 37.5, face: -1,
-    workSpots: [
-      { x: -5, z: 8, label: 'Fire up the grill' },
-      { x: 5, z: 8, label: 'Serve plates at the counter' },
-      { x: 11, z: 0, label: 'Unload fresh produce' },
-      { x: -11, z: 0, label: 'Wash up at the dish station' },
+  tob: {
+    id: 'tob', name: 'Tobenna Bello', role: 'Robotics prodigy', icon: '🛠️', color: '#5ee0ff',
+    spot: 'school-lab', perk: 'gadget', perkName: 'Tob’s Toolkit', perkDesc: 'Pulse Blast cooldown cut by 25%.',
+    greet: 'Careful, that bench is holding four projects and a smoothie.',
+    lines: [
+      { text: 'Got anything that makes a blast punch harder?', reply: 'I have a capacitor that will absolutely void the warranty. Yours, not mine.', aff: 9 },
+      { text: 'You should sleep more.', reply: 'Sleep is a subscription I cancelled. Coffee is the DLC.', aff: 6 },
+      { text: 'Need a hand with the servo?', reply: 'Finally, someone with thumbs and free time. Hold this.', aff: 7 },
     ],
   },
-  logistics: {
-    id: 'logistics', name: 'SwiftCargo Logistics Hub', cost: 2600, occupation: 'dispatcher',
-    revenuePerWorker: 175, wagePerWorker: 80, color: '#16a34a', accent: '#facc15',
-    x: -112.5, z: -37.5, face: 1,
-    workSpots: [
-      { x: -8, z: 9, label: 'Load cargo at dock A' },
-      { x: 8, z: 9, label: 'Scan pallets at dock B' },
-      { x: 13, z: 0, label: 'Sign the driver manifests' },
+  zainab: {
+    id: 'zainab', name: 'Zainab “Zee” Ahmed', role: 'Track captain', icon: '🏃', color: '#b9ff6b',
+    spot: 'school-court', perk: 'lungs', perkName: 'Captain’s Cardio', perkDesc: '+15 max stamina, faster recovery.',
+    greet: 'You’re late. That’s two laps and a very disappointed face.',
+    lines: [
+      { text: 'Any tips for not gasping after ten seconds?', reply: 'Breathe in on three steps, out on two. Stop holding your breath, tough guy.', aff: 8 },
+      { text: 'How do you stay calm before a race?', reply: 'I picture the finish line. Then I picture everyone I’m about to pass.', aff: 6 },
+      { text: 'Want to run the bridge loop?', reply: 'You’re on. Loser buys the suya.', aff: 9 },
     ],
-    delivery: true,
   },
-  tech: {
-    id: 'tech', name: 'ByteForge Tech Startup', cost: 4000, occupation: 'engineer',
-    revenuePerWorker: 270, wagePerWorker: 120, color: '#7c3aed', accent: '#22d3ee',
-    x: 112.5, z: -37.5, face: 1,
-    workSpots: [
-      { x: -6, z: 8, label: 'Write code at the hot desk' },
-      { x: 6, z: 9.6, label: 'Run the test suite at the server rack' },
-      { x: 11, z: -1, label: 'Pitch the demo to investors' },
-      { x: -11, z: -1, label: 'Ship the release from the ops console' },
+  principal: {
+    id: 'principal', name: 'Principal Okoro', role: 'Principal', icon: '🛡️', color: '#ffd34a',
+    spot: 'school-principal', perk: null,
+    greet: 'Attendance, Mr. Cole. Ambition is wonderful. Attendance is mandatory.',
+    lines: [
+      { text: 'Good morning, sir.', reply: 'It is morning. The “good” part is up to you.', aff: 3 },
+      { text: 'About my late arrivals…', reply: 'Arrive earlier. That is the entire disciplinary policy.', aff: 2 },
     ],
   },
 };
-
-export const BASE_JOB_SLOTS = 3;
-export const SLOTS_PER_LEVEL = 2;
-export const MAX_BUSINESS_LEVEL = 5;
-export const LEVEL_REVENUE_BONUS = 0.2;
+export const CAST_LIST = ['ada', 'tob', 'zainab'];
 
 // ---------------------------------------------------------------------------
-// Job stations (starter employers + vehicle dealership)
+// Story
 // ---------------------------------------------------------------------------
-export const STATIONS = {
-  courier: { id: 'courier', name: 'Express Courier Depot', occupation: 'courier', x: -37.5, z: -37.5, face: 1, color: '#f59e0b' },
-  security: { id: 'security', name: 'City Security HQ', occupation: 'security', x: 37.5, z: -37.5, face: 1, color: '#1e3a8a' },
-  cab: { id: 'cab', name: 'Metro Cab Co.', occupation: 'cabbie', x: 112.5, z: 37.5, face: -1, color: '#facc15' },
-};
-
-export const DEALERSHIP = { id: 'dealer', name: 'Metro Motors', x: -112.5, z: 37.5, face: -1, color: '#0f766e' };
-export const BOUTIQUE = { id: 'boutique', name: 'Maison Verve Boutique', x: -37.5, z: -112.5, face: 1, color: '#ec4899' };
-export const UNIVERSITY = {
-  id: 'university',
-  name: 'Metro Grand University',
-  x: 0,
-  z: -196,
-  face: 1,
-  color: '#1d4ed8',
-  accent: '#f59e0b',
-  bounds: { minX: -80, maxX: 80, minZ: -234, maxZ: -158 },
-};
-
-// ---------------------------------------------------------------------------
-// Vehicles
-// ---------------------------------------------------------------------------
-// dimensions in metres; speeds in m/s (1 m/s = 3.6 km/h)
-export const VEHICLE_MODELS = {
-  hatch: {
-    id: 'hatch', name: 'Rusty Hatchback', price: 0, forSale: false, tier: 'standard',
-    tagline: 'Dependable daily beater.',
-    len: 3.9, wid: 1.75, bodyH: 0.62, cabinH: 0.62, cabinLen: 2.1, cabinZ: -0.2, wheelR: 0.33,
-    maxSpeed: 24, accel: 9, brake: 22, steer: 0.62, grip: 7, style: 'hatch',
-    fuelPerKm: 3.0, fillPrice: 60,
-  },
-  sedan: {
-    id: 'sedan', name: 'Lagos Cruiser Sedan', price: 1800, forSale: true, tier: 'standard',
-    tagline: 'Smooth executive commuter.',
-    len: 4.6, wid: 1.85, bodyH: 0.6, cabinH: 0.6, cabinLen: 2.3, cabinZ: -0.15, wheelR: 0.35,
-    maxSpeed: 31, accel: 11, brake: 26, steer: 0.58, grip: 8, style: 'sedan',
-    fuelPerKm: 2.6, fillPrice: 120,
-  },
-  taxi: {
-    id: 'taxi', name: 'Metro Cab Taxi', price: 2200, forSale: true, fixedColor: '#facc15', tier: 'standard',
-    tagline: '+30% fare bonus on cabbie shifts.',
-    len: 4.6, wid: 1.85, bodyH: 0.6, cabinH: 0.6, cabinLen: 2.3, cabinZ: -0.15, wheelR: 0.35,
-    maxSpeed: 29, accel: 10.5, brake: 26, steer: 0.6, grip: 8, style: 'taxi',
-    fuelPerKm: 2.7, fillPrice: 120,
-  },
-  pickup: {
-    id: 'pickup', name: 'Okada Ridge Pickup', price: 2600, forSale: true, tier: 'standard',
-    tagline: 'High-clearance utility workhorse.',
-    len: 5.1, wid: 2.0, bodyH: 0.8, cabinH: 0.7, cabinLen: 1.9, cabinZ: 0.55, wheelR: 0.44,
-    maxSpeed: 28, accel: 10, brake: 24, steer: 0.55, grip: 7.5, style: 'pickup',
-    fuelPerKm: 3.2, fillPrice: 130,
-  },
-  van: {
-    id: 'van', name: 'SwiftCargo Van', price: 3200, forSale: true, tier: 'standard',
-    tagline: 'Heavy commercial delivery van.',
-    len: 5.2, wid: 2.05, bodyH: 0.9, cabinH: 1.15, cabinLen: 4.1, cabinZ: -0.35, wheelR: 0.4,
-    maxSpeed: 25, accel: 8.5, brake: 22, steer: 0.5, grip: 7, style: 'van',
-    fuelPerKm: 3.4, fillPrice: 130,
-  },
-  muscle: {
-    id: 'muscle', name: "'69 Stallion GT", price: 5200, forSale: true, tier: 'signature',
-    tagline: 'Supercharged V8 fastback with chrome blower & twin stripes.',
-    defaultLivery: 'twin_stripe',
-    len: 4.75, wid: 1.94, bodyH: 0.58, cabinH: 0.52, cabinLen: 2.0, cabinZ: -0.28, wheelR: 0.37,
-    maxSpeed: 41, accel: 15.8, brake: 27, steer: 0.57, grip: 8.1, style: 'muscle',
-    fuelPerKm: 3.8, fillPrice: 145,
-  },
-  sports: {
-    id: 'sports', name: 'Benz V12 Sport', price: 6500, forSale: true, tier: 'signature',
-    tagline: 'Track-bred grand tourer coupe.',
-    len: 4.5, wid: 1.95, bodyH: 0.5, cabinH: 0.48, cabinLen: 1.8, cabinZ: -0.35, wheelR: 0.36,
-    maxSpeed: 46, accel: 17, brake: 32, steer: 0.55, grip: 9.5, style: 'sports',
-    fuelPerKm: 3.6, fillPrice: 140,
-  },
-  roadster: {
-    id: 'roadster', name: 'Aero Spider Roadster', price: 8200, forSale: true, tier: 'exotic',
-    tagline: 'Open-top convertible speedster — show off your fit at 160 km/h.',
-    len: 4.4, wid: 1.96, bodyH: 0.48, cabinH: 0.46, cabinLen: 1.75, cabinZ: -0.15, wheelR: 0.36,
-    maxSpeed: 45, accel: 16.5, brake: 33, steer: 0.62, grip: 10.0, style: 'roadster',
-    fuelPerKm: 3.4, fillPrice: 140,
-  },
-  gwagen: {
-    id: 'gwagen', name: 'Benz G-Wagen 4x4', price: 9500, forSale: true, tier: 'exotic',
-    tagline: 'Commanding luxury 4x4 SUV with bullbar, roof rack & rear spare.',
-    len: 4.85, wid: 2.04, bodyH: 0.84, cabinH: 0.86, cabinLen: 3.25, cabinZ: -0.36, wheelR: 0.45,
-    maxSpeed: 38, accel: 14.2, brake: 29, steer: 0.56, grip: 9.3, style: 'gwagen',
-    fuelPerKm: 3.9, fillPrice: 160,
-  },
-  hyper: {
-    id: 'hyper', name: 'Valkyrie X12 Hypercar', price: 14500, forSale: true, tier: 'exotic',
-    tagline: 'Mid-engine V12 flagship — teardrop canopy, side intakes & quad exhausts.',
-    defaultLivery: 'carbon_hood',
-    len: 4.68, wid: 2.06, bodyH: 0.44, cabinH: 0.42, cabinLen: 1.85, cabinZ: -0.05, wheelR: 0.37,
-    maxSpeed: 52, accel: 19.5, brake: 36, steer: 0.58, grip: 10.5, style: 'hyper',
-    fuelPerKm: 4.1, fillPrice: 175,
-  },
-  police: {
-    id: 'police', name: 'Metro Police Interceptor', price: 0, forSale: false, fixedColor: '#0f172a',
-    len: 4.45, wid: 1.9, bodyH: 0.56, cabinH: 0.55, cabinLen: 2.05, cabinZ: -0.2, wheelR: 0.36,
-    maxSpeed: 41, accel: 15, brake: 28, steer: 0.54, grip: 9.0, style: 'police',
-    fuelPerKm: 2.8, fillPrice: 110,
-  },
-};
-
-// Fuel, damage & wear (feature 4 — see UPGRADE_PLAN.md §4)
-// Speeds are m/s everywhere (1 m/s = 3.6 km/h).
-export const DAMAGE_SPEED_KMH = 30;      // impacts above this closing speed damage the body
-export const IMPACT_DMG_FACTOR = 4;      // hp lost = (relSpeedMps − threshold) × 4
-export const IMPACT_DMG_CAP = 40;        // …max hp lost per impact
-export const SCRAPE_SPEED_MPS = 5;       // 5..8.33 m/s: minor scrape damage
-export const SCRAPE_DMG = 1;
-export const TIRE_WEAR_PER_KM = 0.05;
-export const ENGINE_WEAR_PER_KM = 0.03;
-export const ENGINE_HIGH_SPEED_THRESHOLD = 25; // m/s — above this, extra engine wear
-export const ENGINE_HIGH_SPEED_EXTRA = 0.02;   // per km
-export const REPAIR_COST_PER_HP = 3;
-export const REPAIR_TIRE_BUNDLE = 25;         // tyre sets restore this much condition
-export const REPAIR_TIRE_BUNDLE_COST = 150;
-export const REPAIR_ENGINE_BUNDLE = 25;
-export const REPAIR_ENGINE_BUNDLE_COST = 200;
-export const MOTORS_REPAIR_MARKUP = 1.2;  // Metro Motors charges city rates (+20%)
-export const TOW_PRICE = 250;
-
-// Roadside assistance & mobile mechanic (callable from anywhere)
-export const ROADSIDE_CALLOUT_FEE = 150;       // dispatch fee for on-the-spot mobile repairs
-export const ROADSIDE_REPAIR_MARKUP = 1.4;     // mobile parts/labour rate (+40%, or +15% if you own Apex)
-export const ROADSIDE_APEX_MARKUP = 1.15;      // discounted mobile rate when Apex Auto Garage is built
-export const ROADSIDE_FUEL_FEE = 95;           // emergency jerrycan delivery fee
-export const ROADSIDE_FUEL_AMOUNT = 35;        // % of tank added by emergency jerrycan
-
-// Telemetry thresholds (feature 9 — see UPGRADE_PLAN.md §9)
-export const TELEMETRY_WARN_LEVEL = 50;        // amber bar + warning toast below 50%
-export const TELEMETRY_CRIT_LEVEL = 25;        // red pulsing bar + danger toast below 25%
-export const TELEMETRY_FUEL_BLINK = 10;        // blinking fuel icon + tick SFX below 10%
-export const TELEMETRY_ENGINE_FAULT = 20;      // "ENGINE FAULT" banner + tailpipe smoke below 20%
-export const TELEMETRY_HZ = 2;                 // HUD bar refresh rate (Hz)
-
-export const CAR_COLORS = [
-  '#dc2626', '#2563eb', '#16a34a', '#f8fafc', '#111827', '#9333ea', '#f97316',
-  '#64748b', '#0d9488', '#be185d', '#eab308', '#06b6d4', '#059669', '#d6d3d1',
-];
-
-// Custom Mod Shop options (paint respray, racing liveries, alloy rims & street underglow)
-export const RESPRAY_COST = 220;
-export const APEX_MOD_DISCOUNT = 0.75; // 25% discount on custom car mods when Apex Auto Garage is built
-
-export const CAR_LIVERIES = {
-  clean:       { id: 'clean',       name: 'Factory Clean',       price: 80,  stripeHex: null },
-  twin_stripe: { id: 'twin_stripe', name: 'Twin Racing Stripes', price: 360, stripeHex: '#f8fafc' },
-  gold_trim:   { id: 'gold_trim',   name: '24k Gold Stripes',    price: 580, stripeHex: '#fbbf24' },
-  carbon_hood: { id: 'carbon_hood', name: 'Carbon Aero Package', price: 460, stripeHex: '#18181b' },
-};
-
-export const RIM_FINISHES = {
-  silver: { id: 'silver', name: 'Alloy Silver',   hex: '#d4d4d8', price: 140 },
-  black:  { id: 'black',  name: 'Forged Stealth', hex: '#18181b', price: 320 },
-  gold:   { id: 'gold',   name: '24k Gold Spoke', hex: '#fbbf24', price: 520 },
-  cyan:   { id: 'cyan',   name: 'Cyber Anodized', hex: '#22d3ee', price: 460 },
-};
-
-export const UNDERGLOW_OPTIONS = {
-  none:    { id: 'none',    name: 'No Underglow', hex: null,      price: 0 },
-  cyan:    { id: 'cyan',    name: 'Miami Cyan',   hex: '#22d3ee', price: 480 },
-  purple:  { id: 'purple',  name: 'Ultraviolet',  hex: '#a855f7', price: 480 },
-  crimson: { id: 'crimson', name: 'Ruby Red',     hex: '#ef4444', price: 480 },
-  emerald: { id: 'emerald', name: 'Toxic Green',  hex: '#22c55e', price: 480 },
-  gold:    { id: 'gold',    name: 'Solar Gold',   hex: '#f59e0b', price: 560 },
-};
-
-// Fuel stations — one on each of three outer blocks (marked F on the minimap)
-export const FUEL_STATIONS = {
-  lagoon: { id: 'lagoon', name: 'Lagoon Fuels', x: 112.5, z: 112.5, face: -1, color: '#ea580c' },
-  harbor: { id: 'harbor', name: 'Harbor Fuels', x: -112.5, z: -112.5, face: 1, color: '#0284c7' },
-  metro: { id: 'metro', name: 'Metro Fuels', x: 37.5, z: 112.5, face: -1, color: '#16a34a' },
-};
-
-// ---------------------------------------------------------------------------
-// Character appearance & Maison Verve Boutique 3D Clothing Catalog
-// ---------------------------------------------------------------------------
-export const SKIN_TONES = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a1e', '#3b2412', '#ffdbac'];
-export const SHIRT_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#f97316', '#14b8a6', '#f8fafc', '#111827', '#ec4899', '#7f1d1d', '#d97706'];
-export const PANTS_COLORS = ['#1f2937', '#1e3a8a', '#78350f', '#374151', '#4d7c0f', '#0f172a', '#a8a29e', '#f8fafc', '#991b1b'];
-export const SHOE_COLORS = ['#1c1917', '#f8fafc', '#dc2626', '#2563eb', '#eab308', '#78350f', '#a855f7'];
-export const HAIR_COLORS = ['#111111', '#3b2412', '#6b4423', '#b8860b', '#9ca3af', '#7f1d1d'];
-export const HAIR_STYLES = ['short', 'buzz', 'afro', 'long', 'bald'];
-export const BUILDS = {
-  Balanced: { w: 1, h: 1 },
-  Lean: { w: 0.86, h: 1.03 },
-  Broad: { w: 1.22, h: 0.98 },
-};
-
-export const CLOTHING_ITEMS = {
-  top: {
-    tee:     { id: 'tee',     slot: 'top', field: 'topStyle', name: 'Classic Crew Tee',       price: 0,    desc: 'Clean fitted short-sleeve tee.' },
-    jersey:  { id: 'jersey',  slot: 'top', field: 'topStyle', name: 'Street Mesh Jersey',     price: 260,  desc: 'Sleeveless basketball cut with contrast trim.' },
-    hoodie:  { id: 'hoodie',  slot: 'top', field: 'topStyle', name: 'Heavyweight Hoodie',     price: 360,  desc: 'Long-sleeve hoodie with draped hood & kangaroo pouch.' },
-    bomber:  { id: 'bomber',  slot: 'top', field: 'topStyle', name: 'Varsity Bomber Jacket',  price: 620,  desc: 'Layered open bomber over white tee with shoulder stripes.' },
-    suit:    { id: 'suit',    slot: 'top', field: 'topStyle', name: 'Executive Suit & Tie',   price: 1150, desc: 'Tailored blazer with crisp dress shirt, lapels & silk tie.' },
-    senator: { id: 'senator', slot: 'top', field: 'topStyle', name: 'Royal Senator Tunic',    price: 1450, desc: 'Draped Nigerian Senator kaftan with gold chest embroidery.' },
-    gown:    { id: 'gown',    slot: 'top', field: 'topStyle', name: 'Academic Convocation Gown', price: 950, desc: 'Draped university graduation robe with 24k gold stole (unlocked free on graduating!).' },
-  },
-  bottom: {
-    jeans:   { id: 'jeans',   slot: 'bottom', field: 'bottomStyle', name: 'Tapered Denim',       price: 0,   desc: 'Everyday slim-fit street denim.' },
-    shorts:  { id: 'shorts',  slot: 'bottom', field: 'bottomStyle', name: 'Athletic Shorts',     price: 220, desc: 'Knee-length shorts with ribbed crew socks.' },
-    cargo:   { id: 'cargo',   slot: 'bottom', field: 'bottomStyle', name: 'Techwear Cargos',     price: 380, desc: 'Tactical utility trousers with 3D side thigh pockets.' },
-    slacks:  { id: 'slacks',  slot: 'bottom', field: 'bottomStyle', name: 'Tailored Dress Slacks', price: 480, desc: 'Pressed luxury wool trousers.' },
-  },
-  shoe: {
-    sneakers: { id: 'sneakers', slot: 'shoe', field: 'shoeStyle', name: 'Low-Top Sneakers',     price: 0,   desc: 'Clean street trainers with white cupsole.' },
-    hightops: { id: 'hightops', slot: 'shoe', field: 'shoeStyle', name: 'Retro High-Tops',      price: 380, desc: 'Padded high-ankle basketball kicks.' },
-    boots:    { id: 'boots',    slot: 'shoe', field: 'shoeStyle', name: 'Chelsea Lug Boots',    price: 460, desc: 'Chunky dark-lugged leather boots.' },
-    loafers:  { id: 'loafers',  slot: 'shoe', field: 'shoeStyle', name: 'Gold-Bit Loafers',     price: 680, desc: 'Italian dress loafers with 24k gold horsebit.' },
-  },
-  hat: {
-    none:     { id: 'none',     slot: 'hat', field: 'hatStyle', name: 'No Hat',              price: 0,    desc: 'Show off your hairstyle.' },
-    snapback: { id: 'snapback', slot: 'hat', field: 'hatStyle', name: 'Street Snapback',     price: 180,  desc: 'Structured flat-brim street cap.' },
-    bucket:   { id: 'bucket',   slot: 'hat', field: 'hatStyle', name: 'Designer Bucket Hat', price: 240,  desc: '360° sloped-brim streetwear bucket hat.' },
-    fila:        { id: 'fila',        slot: 'hat', field: 'hatStyle', name: 'Traditional Fila Cap',       price: 420,  desc: 'Hand-woven folded Nigerian chief cap.' },
-    mortarboard: { id: 'mortarboard', slot: 'hat', field: 'hatStyle', name: 'Graduation Mortarboard Cap', price: 350,  desc: 'Square university mortarboard with swinging 24k gold tassel (unlocked free on graduating!).' },
-    crown:       { id: 'crown',       slot: 'hat', field: 'hatStyle', name: '24k Tycoon Crown',           price: 2500, desc: 'Solid gold jewelled crown for city moguls.' },
-  },
-  glasses: {
-    none:         { id: 'none',         slot: 'glasses', field: 'glasses', name: 'No Eyewear',       price: 0,   desc: 'Clear natural gaze.' },
-    aviator:      { id: 'aviator',      slot: 'glasses', field: 'glasses', name: 'Dark Aviators',    price: 290, desc: 'Tinted teardrop lenses with sleek frame.' },
-    gold_shades:  { id: 'gold_shades',  slot: 'glasses', field: 'glasses', name: 'Cartier Gold',     price: 680, desc: 'Squared luxury shades with 24k gold bridge & temples.' },
-    cyber_shades: { id: 'cyber_shades', slot: 'glasses', field: 'glasses', name: 'Neon Cyber Visor', price: 820, desc: 'Luminous wrap-around synthwave visor.' },
-  },
-  chain: {
-    none:   { id: 'none',   slot: 'chain', field: 'chain', name: 'No Chain',             price: 0,    desc: 'Clean neckline.' },
-    silver: { id: 'silver', slot: 'chain', field: 'chain', name: 'Iced Cuban Silver',    price: 450,  desc: 'Heavy rhodium-plated Cuban link chain.' },
-    gold:   { id: 'gold',   slot: 'chain', field: 'chain', name: '24k Gold Medallion',   price: 1200, desc: 'Thick 24k gold chain with pendant medallion.' },
-  },
-};
-
-export const OUTFIT_BUNDLES = [
+export const STORY = [
   {
-    id: 'street_king',
-    name: 'Street King Drip',
-    price: 980,
-    tagline: 'Varsity bomber, tactical cargos, retro high-tops & dark aviators.',
-    items: [['top', 'bomber'], ['bottom', 'cargo'], ['shoe', 'hightops'], ['glasses', 'aviator']],
-    colors: { shirt: '#111827', pants: '#374151', shoeColor: '#dc2626' },
+    id: 'ch1', title: 'First Bell', brief: 'Survive your first day at Northgate High — and still make the evening news.',
+    steps: [
+      { id: 'reach-school', text: 'Be at Northgate High by 08:15', event: 'arrive-school', count: 1 },
+      { id: 'attend-class', text: 'Attend a class (sit at your desk during a period)', event: 'class-attended', count: 1 },
+      { id: 'change', text: 'Change into your hero suit, unseen (R)', event: 'transform', count: 1 },
+      { id: 'first-crime', text: 'Stop a city crime', event: 'crime-resolved', count: 1 },
+    ],
+    reward: { rep: 60, xp: 120, cash: 200 },
   },
   {
-    id: 'ceo_mogul',
-    name: 'Boardroom Mogul Set',
-    price: 2150,
-    tagline: 'Tailored suit & tie, pressed slacks, gold-bit loafers & Cartier shades.',
-    items: [['top', 'suit'], ['bottom', 'slacks'], ['shoe', 'loafers'], ['glasses', 'gold_shades']],
-    colors: { shirt: '#0f172a', pants: '#0f172a', shoeColor: '#1c1917' },
+    id: 'ch2', title: 'Smoke Signals', brief: 'Something is burning on Ash Avenue, and the fire service is two districts behind.',
+    steps: [
+      { id: 'fire', text: 'Rescue everyone from a building fire', event: 'crime-resolved', match: { type: 'fire' }, count: 1 },
+      { id: 'grades', text: 'Keep your average above 65', event: 'day-ended', check: 'grades', count: 1 },
+    ],
+    reward: { rep: 80, xp: 160, cash: 300 },
   },
   {
-    id: 'lagos_royalty',
-    name: 'Lagos Royalty Senator',
-    price: 2950,
-    tagline: 'Embroidered Senator tunic, traditional Fila cap, gold loafers & 24k medallion.',
-    items: [['top', 'senator'], ['bottom', 'slacks'], ['hat', 'fila'], ['shoe', 'loafers'], ['chain', 'gold']],
-    colors: { shirt: '#f8fafc', pants: '#f8fafc', hatColor: '#d97706', shoeColor: '#1c1917' },
+    id: 'ch3', title: 'The Vanishing', brief: 'A vault crew is holding hostages at Meridian Trust. The cops are waiting on a miracle.',
+    steps: [
+      { id: 'bank', text: 'Save the hostages at a bank heist', event: 'crime-resolved', match: { type: 'bank' }, count: 1 },
+      { id: 'rep', text: 'Reach 250 reputation', event: 'rep-changed', check: 'rep', count: 1 },
+    ],
+    reward: { rep: 120, xp: 240, cash: 500 },
   },
   {
-    id: 'night_runner',
-    name: 'Cyber Night Runner',
-    price: 1550,
-    tagline: 'Heavyweight hoodie, cargos, cyber visor & iced silver chain.',
-    items: [['top', 'hoodie'], ['bottom', 'cargo'], ['shoe', 'boots'], ['glasses', 'cyber_shades'], ['chain', 'silver']],
-    colors: { shirt: '#a855f7', pants: '#111827', shoeColor: '#1c1917' },
+    id: 'ch4', title: 'Copycat', brief: 'Someone is wearing your symbol and robbing the Grand Meridian. That ends tonight.',
+    steps: [
+      { id: 'copycat', text: 'Take down the Copycat at the mall', event: 'crime-resolved', match: { type: 'copycat' }, count: 1 },
+      { id: 'talk', text: 'Tell Ada what really happened', event: 'talked', match: { who: 'ada' }, count: 1 },
+    ],
+    reward: { rep: 150, xp: 300, cash: 650 },
+  },
+  {
+    id: 'ch5', title: 'Homecoming', brief: 'The Hollow’s crew is hitting the school dance. Defend Northgate without giving yourself away.',
+    steps: [
+      { id: 'raid', text: 'Defend Northgate High at the dance', event: 'crime-resolved', match: { type: 'schoolRaid' }, count: 1 },
+      { id: 'suspicion', text: 'Keep Suspicion under 70', event: 'day-ended', check: 'suspicion', count: 1 },
+    ],
+    reward: { rep: 200, xp: 420, cash: 900 },
+  },
+  {
+    id: 'ch6', title: 'The Hollow', brief: 'He is on the Meridian Tower roof, draining the grid. No camera, no backup, no second takes.',
+    steps: [
+      { id: 'boss', text: 'Defeat The Hollow on Meridian Tower', event: 'crime-resolved', match: { type: 'hollow' }, count: 1 },
+    ],
+    reward: { rep: 400, xp: 900, cash: 2000 },
   },
 ];
 
-export const DEFAULT_APPEARANCE = {
-  name: 'Benz',
-  skin: '#8d5524',
-  shirt: '#3b82f6',
-  pants: '#1f2937',
-  hair: '#111111',
-  hairStyle: 'short',
-  build: 'Balanced',
-  topStyle: 'tee',
-  bottomStyle: 'jeans',
-  shoeStyle: 'sneakers',
-  shoeColor: '#1c1917',
-  hatStyle: 'none',
-  hatColor: '#111827',
-  glasses: 'none',
-  chain: 'none',
-};
-
-export const CITIZEN_NAMES = [
-  'Tunde', 'Amara', 'Chidi', 'Zainab', 'Femi', 'Ngozi',
-  'Kemi', 'Emeka', 'Aisha', 'Bayo', 'Funke', 'Ike',
+// ---------------------------------------------------------------------------
+// Help / tips
+// ---------------------------------------------------------------------------
+export const TIPS = [
+  'Changing suits in a quiet alley is safer than changing on the street.',
+  'Your cape catches the wind — hold jump while falling to glide.',
+  'Rooftops are the fastest way across Meridian. Buildings have solid roofs.',
+  'Missing class costs grades and raises Suspicion. The city can wait a bell.',
+  'Zainab, Tobenna and Ada each unlock a permanent perk.',
+  'Groundbreaker (air + Q) clears a crowd in one landing.',
+  'Cars are faster on the ring road. Press F beside one to drive.',
+  'A perfect class wipes Suspicion. Grades are armour too.',
+  'The Hollow’s drones are fragile but fast. Blast them out of the air.',
+  'You cannot attend class in costume. Change back first.',
 ];
 
-// ---------------------------------------------------------------------------
-// Character Jump & Expressive Emotes (feature 2 — see UPGRADE_PLAN.md §2)
-// ---------------------------------------------------------------------------
-export const JUMP_VELOCITY = 4.35;   // m/s upward impulse (~0.95 m apex)
-export const JUMP_GRAVITY = 10.2;    // m/s² downward acceleration
-
-export const EMOTES = [
-  { id: 'wave',      key: '1', icon: '👋', name: 'Wave',           duration: 1.9, loop: false },
-  { id: 'greet',     key: '2', icon: '🤝', name: 'Respect Greet',  duration: 1.7, loop: false },
-  { id: 'clap',      key: '3', icon: '👏', name: 'Applause',       duration: 1.8, loop: false },
-  { id: 'celebrate', key: '4', icon: '🙌', name: 'Celebrate',      duration: 2.1, loop: false },
-  { id: 'flex',      key: '5', icon: '💪', name: 'Flex',           duration: 2.0, loop: false },
-  { id: 'dance1',    key: '6', icon: '🕺', name: 'Afro-Groove',    duration: 2.4, loop: true },
-  { id: 'dance2',    key: '7', icon: '🤖', name: 'Robot',          duration: 2.4, loop: true },
-  { id: 'dance3',    key: '8', icon: '🔥', name: 'Street Shuffle', duration: 2.2, loop: true },
+export const CONTROLS = [
+  ['WASD', 'Move'],
+  ['Mouse', 'Look / aim'],
+  ['Shift', 'Sprint · dash in air'],
+  ['Space', 'Jump · double jump · hold to glide'],
+  ['LMB', 'Punch combo'],
+  ['RMB', 'Pulse Blast (once unlocked)'],
+  ['Q', 'Groundbreaker in the air'],
+  ['E', 'Interact / sit / talk / buy'],
+  ['R', 'Transform: student ⇄ Nova'],
+  ['F', 'Enter / exit a car'],
+  ['Tab', 'Phone & menus'],
+  ['M', 'Map'],
+  ['Esc', 'Pause'],
+  ['F5 / F9', 'Save / load'],
+  ['H', 'Help'],
 ];
-
-// ---------------------------------------------------------------------------
-// Street Chaos, Police Pursuit Heat & FX pools
-// ---------------------------------------------------------------------------
-export const HEAT_MAX_STARS = 3;
-export const HEAT_STAR_THRESHOLDS = [22, 55, 92]; // points for ★☆☆, ★★☆, ★★★
-export const HEAT_MAX_SCORE = 120;
-export const HEAT_CRASH_SPEED_MPS = 10.5;         // ramming traffic faster than ~38 km/h adds heat
-export const HEAT_COOLDOWN_DELAY = 6.5;           // seconds out of cruiser sight before heat decays
-export const HEAT_DECAY_PER_SEC = 4.5;            // score drained per second while evading
-export const HEAT_BUST_DIST = 6.2;                // cruiser proximity (m) to start bust timer
-export const HEAT_BUST_MAX_SPEED = 2.2;           // player must be nearly stopped (m/s)
-export const HEAT_BUST_SECONDS = 2.4;             // continuous pinned time before fine
-export const HEAT_FINE_PER_STAR = 140;            // $ fine per star when busted
-export const HEAT_SIGHT_DIST = 62;                // cruiser line-of-sight distance (m)
-export const HEAT_MAX_CRUISERS = 2;               // active police interceptors at 2–3 stars
-
-export const SKID_POOL_SIZE = 560;
-export const SPARK_POOL_SIZE = 72;
-export const SCORCH_POOL_SIZE = 28;
-
-// ---------------------------------------------------------------------------
-// Camera modes (Third-Person Orbit ↔ First-Person Street POV / Sleek Car Cockpit)
-// ---------------------------------------------------------------------------
-export const CAM_MODES = ['third', 'first'];
-export const CAM_THIRD_FOV = 62;
-export const CAM_FIRST_FOV = 74;
-export const CAM_COCKPIT_FOV = 72;
-export const CAM_FOOT_EYE_HEIGHT = 1.56;       // metres above ground for Balanced build
-export const CAM_FOOT_EYE_FORWARD = 0.14;      // slight forward offset clear of torso/collar
-export const CAM_FIRST_PITCH_MIN = -1.15;      // look down at outfit/shoes (~-66°)
-export const CAM_FIRST_PITCH_MAX = 1.15;       // look up at skyline towers (~+66°)
-export const CAM_COCKPIT_YAW_MAX = 2.15;       // head swivel inside car cabin (~±123°)
-export const CAM_COCKPIT_PITCH_MIN = -0.78;    // glance down at gauges, wheel & shifter
-export const CAM_COCKPIT_PITCH_MAX = 0.65;     // glance up at roof header / open sky
-export const CAM_COCKPIT_RECENTER_DELAY = 1.8; // s after freelook before gentle auto-center while driving
-export const CAM_HEADBOB_FREQ = 9.4;           // stride frequency factor in 1st-person
-export const CAM_HEADBOB_AMP = 0.03;           // max vertical bob (m) at full sprint
-
-// ---------------------------------------------------------------------------
-// Full 3D Architect Build & Furnish Mode (Structure + Furniture)
-// ---------------------------------------------------------------------------
-export const BUILD_STORY_H = 3.2;              // standard player-built story height (m)
-export const MAX_CUSTOM_BUILDS = 800;          // generous per-save piece budget
-
-export const BUILD_COLORS = [
-  '#f1f5f9', // Limestone White
-  '#cbd5e1', // Architectural Concrete
-  '#b45309', // Terracotta / Warm Brick
-  '#78350f', // Rich Mahogany Wood
-  '#1e293b', // Obsidian Slate
-  '#1e3a8a', // Royal Navy
-  '#991b1b', // Velvet Crimson
-  '#065f46', // Emerald Sage
-  '#f59e0b', // 24k Gold Accent
-];
-
-
-export const BUILD_ITEMS = [
-  // --- Structure (snaps cleanly to a 4m architectural grid; supports multi-story stacking!) ---
-  { id: 'floor_stone',  cat: 'structure', icon: '⬜', name: 'Marble Floor (4×4m)',   grid: 4.0, dist: 4.2, defaultColor: '#f1f5f9' },
-  { id: 'floor_wood',   cat: 'structure', icon: '🟫', name: 'Hardwood Floor (4×4m)', grid: 4.0, dist: 4.2, defaultColor: '#78350f' },
-  { id: 'wall_solid',   cat: 'structure', icon: '🧱', name: 'Solid Wall (4m)',       grid: 4.0, dist: 4.0, defaultColor: '#f1f5f9' },
-  { id: 'wall_window',  cat: 'structure', icon: '🪟', name: 'Window Wall (4m)',      grid: 4.0, dist: 4.0, defaultColor: '#cbd5e1' },
-  { id: 'wall_door',    cat: 'structure', icon: '🚪', name: 'Doorway Wall (4m)',     grid: 4.0, dist: 4.0, defaultColor: '#f1f5f9' },
-  { id: 'glass_wall',   cat: 'structure', icon: '🏙', name: 'Glass Curtain (4m)',    grid: 4.0, dist: 4.0, defaultColor: '#1e293b' },
-  { id: 'stairs',       cat: 'structure', icon: '🪜', name: '3D Stairs (+1 Floor)',  grid: 4.0, dist: 4.4, defaultColor: '#78350f' },
-  { id: 'pillar',       cat: 'structure', icon: '🏛', name: 'Support Pillar',        grid: 4.0, dist: 3.6, defaultColor: '#f1f5f9' },
-  { id: 'railing',      cat: 'structure', icon: '🚧', name: 'Glass Balcony Rail',    grid: 4.0, dist: 3.8, defaultColor: '#1e293b' },
-  { id: 'roof_gable',   cat: 'structure', icon: '🏠', name: 'Pitched Roof (4×4m)',   grid: 4.0, dist: 4.4, defaultColor: '#991b1b' },
-
-  // --- 3D Furniture & Interior Decor (fine 0.5m placement grid inside any room or tower!) ---
-  { id: 'sofa',         cat: 'furniture', icon: '🛋', name: 'Luxury Lounge Sofa',    grid: 0.5, dist: 3.2, defaultColor: '#1e3a8a' },
-  { id: 'bed',          cat: 'furniture', icon: '🛏', name: 'King Platform Bed',     grid: 0.5, dist: 3.5, defaultColor: '#991b1b' },
-  { id: 'desk',         cat: 'furniture', icon: '🖥', name: 'Exec Desk & Monitors',  grid: 0.5, dist: 3.2, defaultColor: '#78350f' },
-  { id: 'table',        cat: 'furniture', icon: '🍽', name: 'Dining / Conf. Table',  grid: 0.5, dist: 3.3, defaultColor: '#78350f' },
-  { id: 'tv_stand',     cat: 'furniture', icon: '📺', name: 'Widescreen Smart TV',   grid: 0.5, dist: 3.2, defaultColor: '#1e293b' },
-  { id: 'bookshelf',    cat: 'furniture', icon: '📚', name: 'Tall Bookshelf',        grid: 0.5, dist: 3.0, defaultColor: '#78350f' },
-  { id: 'lamp',         cat: 'furniture', icon: '💡', name: 'Warm Floor Lamp',       grid: 0.5, dist: 2.8, defaultColor: '#f59e0b' },
-  { id: 'plant',        cat: 'furniture', icon: '🪴', name: 'Indoor Palm Plant',     grid: 0.5, dist: 2.8, defaultColor: '#065f46' },
-];
-
-
-

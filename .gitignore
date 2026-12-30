@@ -1,3 +1,8 @@
 node_modules/
 .DS_Store
 *.log
+
+# Cinematic build intermediates (regenerate with tools/media/build_cinematics.py)
+web-openworld-game/media/cinematics/src/*.mp4
+web-openworld-game/media/cinematics/src/*.wav
+web-openworld-game/media/cinematics/src/_*
