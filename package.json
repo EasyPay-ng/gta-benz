@@ -2,7 +2,7 @@
   "name": "nova-high",
   "private": true,
   "version": "0.2.0",
-  "description": "NOVA HIGH: Double Life — a 3D open-world superhero game. Student by day, Meridian City's masked hero by night. Offline, Three.js, no dependencies.",
+  "description": "NOVA HIGH: Double Life \u2014 a 3D open-world superhero game. Student by day, Meridian City's masked hero by night. Offline, Three.js, no dependencies.",
   "type": "module",
   "scripts": {
     "build:offline": "node tools/build-offline.mjs",
@@ -13,6 +13,7 @@
     "test": "node --test web-openworld-game/tests/*.test.mjs",
     "media": "python3 tools/media/build_cinematics.py",
     "media:score": "python3 tools/media/make_score.py web-openworld-game/media/cinematics/src/score.wav 82",
-    "test:all": "node --test web-openworld-game/tests/*.test.mjs && node tools/verify-offline.mjs"
+    "test:all": "node --test web-openworld-game/tests/*.test.mjs && node tools/smoke-game.mjs && node tools/verify-offline.mjs",
+    "smoke": "node tools/smoke-game.mjs"
   }
 }

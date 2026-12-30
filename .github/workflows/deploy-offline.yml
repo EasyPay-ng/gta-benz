@@ -1,4 +1,4 @@
-name: Deploy MetroVenture 3D (offline build)
+name: Deploy NOVA HIGH (offline build)
 
 # Publishes the game so it can be opened from a URL on any device.
 #
@@ -37,6 +37,8 @@ jobs:
           node-version: 22
       - name: Unit + integration tests
         run: npm test
+      - name: Headless play-through (boots the real game in Node)
+        run: npm run smoke
       - name: Build and verify the single-file offline game
         run: npm run offline
 
