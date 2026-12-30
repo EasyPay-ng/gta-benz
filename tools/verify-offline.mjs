@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MetroVenture 3D — verify the offline build is genuinely self-contained.
+// NOVA HIGH — verify the offline build is genuinely self-contained.
 //
 // Checks, in order:
 //   1. the built file has no external references (no src=, href= to files, no CDN)
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from './build-offline.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_FILE = path.join(ROOT, 'offline/MetroVenture-3D-offline.html');
+const OUT_FILE = path.join(ROOT, 'offline/NOVA-HIGH-offline.html');
 
 const checks = [];
 function check(name, fn) {
@@ -62,7 +62,7 @@ function makeSandbox(onWebGL) {
       body: makeEl('body'), head: makeEl('head'), documentElement: makeEl('html'),
     },
     navigator: { userAgent: 'node-verify', maxTouchPoints: 0, onLine: false, language: 'en' },
-    location: { protocol: 'file:', href: 'file:///metroventure-offline.html', search: '', hash: '' },
+    location: { protocol: 'file:', href: 'file:///nova-high-offline.html', search: '', hash: '' },
     localStorage: (() => {
       const s = new Map();
       return {
@@ -132,7 +132,7 @@ check('exactly one inline script, no module syntax left', () => {
   const code = scripts[0][1];
   assert(!/^\s*(?:import|export)\s/m.test(code), 'leftover import/export statement');
   assert(!/\bexport\{/.test(code), 'leftover export block');
-  assert(code.includes('metroventure'), 'bundle looks wrong');
+  assert(code.includes('novahigh'), 'bundle looks wrong');
 });
 
 check('styles inlined', () => {
@@ -141,7 +141,7 @@ check('styles inlined', () => {
 
 check('game code and saves are wired for offline localStorage', () => {
   const code = html;
-  assert(code.includes('metroventure_openworld_save_v1'), 'save key missing');
+  assert(code.includes('novahigh_save_v1'), 'save key missing');
   assert(!/navigator\.serviceWorker/.test(code), 'a service worker snippet survived into the single file');
 });
 
@@ -150,7 +150,7 @@ check('game boots: every module initialises without a missing import', () => {
   let askedForWebGL = false;
   const context = makeSandbox(() => { askedForWebGL = true; });
   try {
-    vm.runInContext(code, context, { filename: 'metroventure-offline.bundle.js', timeout: 30_000 });
+    vm.runInContext(code, context, { filename: 'nova-high-offline.bundle.js', timeout: 30_000 });
   } catch (err) {
     // Reaching the renderer is the expected stop: the sandbox has no WebGL.
     if (askedForWebGL) return;

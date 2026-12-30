@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// MetroVenture 3D — offline single-file builder.
+// NOVA HIGH — offline single-file builder.
 //
 // Bundles index.html + style.css + game.js + src/*.js + vendored Three.js into
-// ONE self-contained HTML file (offline/MetroVenture-3D-offline.html) that runs by
+// ONE self-contained HTML file (offline/NOVA-HIGH-offline.html) that runs by
 // double-clicking it — straight from file://, with no server, no install and
 // no internet. Browsers refuse ES modules on file://, so this build flattens
 // every module into a single classic <script>.
@@ -33,7 +33,7 @@ const GAME_DIR = path.join(ROOT, 'web-openworld-game');
 const ENTRY = path.join(GAME_DIR, 'game.js');
 const THREE_PATH = path.join(GAME_DIR, 'vendor/three.module.min.js');
 const OUT_DIR = path.join(ROOT, 'offline');
-const OUT_FILE = path.join(OUT_DIR, 'MetroVenture-3D-offline.html');
+const OUT_FILE = path.join(OUT_DIR, 'NOVA-HIGH-offline.html');
 
 const THREE_NS = '__THREE__';
 
@@ -245,7 +245,7 @@ export async function build() {
     () => `<script>\n${bundle}\n</script>`,
   );
   if (/src="game\.js"/.test(html)) throw new Error('Could not replace the module script tag in index.html');
-  html = html.replace(/<head>/, `<head>\n  <meta name="metroventure-build" content="offline-single-file" />`);
+  html = html.replace(/<head>/, `<head>\n  <meta name="nova-high-build" content="offline-single-file" />`);
   html = html.replace(/<\/head>/, `  <style>\n${css}\n  </style>\n</head>`);
 
   await mkdir(OUT_DIR, { recursive: true });

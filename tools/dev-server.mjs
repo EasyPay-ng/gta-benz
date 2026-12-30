@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local dev server for MetroVenture 3D.
+// Local dev server for NOVA HIGH.
 // Serves web-openworld-game/ as static files. No build step, no dependencies.
 
 import http from 'node:http';
@@ -45,5 +45,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`\n  MetroVenture 3D     http://localhost:${PORT}\n`);
+  console.log(`\n  NOVA HIGH           http://localhost:${PORT}\n`);
 });
